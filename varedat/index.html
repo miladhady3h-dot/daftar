@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="description" content="دفتر حسابی که روی گوشی نصب می‌شود و همه چیز را فقط روی همان گوشی نگه می‌دارد.">
 <meta property="og:title" content="دفتر واردات چین">
@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="واردات چین"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#ecf2f2" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#061215" media="(prefers-color-scheme:dark)">
 <link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="shell.css">
-<script>window.SHELL={"id": "varedat", "name": "دفتر واردات چین", "bk": "chinbook:backup"}</script><script src="shell.js"></script>
+<script>window.SHELL={"id": "varedat", "name": "دفتر واردات چین", "bk": "chinbook:backup", "voice": {"v": "fa1", "dir": "../voice/fa1/", "parts": [5000000, 5000000, 5000000, 5000000, 5000000, 5000000, 5000000, 5000000, 5000000, 5000000, 2906086], "size": 52906086}}</script><script src="voice.js"></script><script src="shell.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>دفتر واردات چین</title>
 <style>
@@ -1590,6 +1590,7 @@ async function parseQuick(auto){S.auto=false;const text=$('#q-text').value.trim(
     if(!cur||cur.kind!=='quick')return;
     if(!res){if(!text){toast(L('خواندن عکس الان ممکن نشد. متن پیامک را بچسبان.','The screenshot could not be read now. Paste the SMS text instead.','暂时无法读取截图，请改为粘贴短信文字。'));return}
       const lo=parseLocal(text);res={rows:lo.filter(x=>x.kind!=='in'),ins:lo.filter(x=>x.kind==='in').length}}
+    if(auto===true&&!usedAI&&!window.SHELL.unsure&&res.rows.length===1&&!res.ins&&!rowsOf('rv').length&&!/\n/.test(text)&&!/فروخت|فروش|خریدم|خریدیم|خرید از|گرفتم|دریافت|چک|یوان|دلار|درهم|ایجنت/.test(text)&&await saveSpoken(res.rows[0]))return;
     if(auto===true&&usedAI&&!more.length&&!rowsOf('rv').length){
       if(!res.rows.length&&!res.ins)return askLedger(text);
       if(res.rows.length===1&&await saveSpoken(res.rows[0]))return}

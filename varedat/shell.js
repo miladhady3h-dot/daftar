@@ -59,8 +59,10 @@ const downloads={async save({filename,data}){if(/backup.*\.json$/.test(filename)
   if(isIOS&&navigator.canShare&&navigator.canShare({files:[file]})){try{await shareFile(file);return}catch(e){if(e&&e.name==='AbortError')throw {code:'declined'};return tapToShare(file)}}
   viaLink(file)}};
 
-/* ---------- voice: the browser's own recogniser, where it knows Persian (Chrome on Android and computers) ---------- */
-function makeDictation(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR||isIOS)return null;
+/* ---------- voice: Persian is heard inside the phone (voice.js); English and Chinese use the browser's own recogniser where there is one ---------- */
+function makeDictation(){const fa=window.SHELL.makeVoice&&window.SHELL.makeVoice(box),other=browserVoice();if(!fa||!other)return fa||null;let now=fa;const both=k=>f=>{const a=fa[k](f),b=other[k](f);return()=>{a();b()}};
+  return {onPartial:both('onPartial'),onFinal:both('onFinal'),onState:both('onState'),active:()=>now.active(),stop:()=>now.stop(),start:o=>(now=o&&o.language==='fa'?fa:other).start(o)}}
+function browserVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR||isIOS)return null;
   const h={p:[],f:[],s:[]},emit=(k,e)=>h[k].forEach(f=>f(e)),on=k=>f=>{h[k].push(f);return()=>{h[k]=h[k].filter(x=>x!==f)}};let rec=null,ended=[];
   const CODE={'not-allowed':'not_granted','service-not-allowed':'not_granted','language-not-supported':'unavailable',network:'upstream_error','audio-capture':'upstream_error'};
   return {onPartial:on('p'),onFinal:on('f'),onState:on('s'),active:()=>!!rec,

@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl" data-app="home">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="description" content="دفتر حسابی که روی گوشی نصب می‌شود و همه چیز را فقط روی همان گوشی نگه می‌دارد.">
 <meta property="og:title" content="دخل و خرج خانه">
@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="خرج خانه"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#eef1f8" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0a0e1f" media="(prefers-color-scheme:dark)">
 <link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="shell.css">
-<script>window.SHELL={"id": "khaneh", "name": "دخل و خرج خانه", "bk": "homebook:bk"}</script><script src="shell.js"></script>
+<script>window.SHELL={"id": "khaneh", "name": "دخل و خرج خانه", "bk": "homebook:bk", "voice": {"v": "fa1", "dir": "../voice/fa1/", "parts": [5000000, 5000000, 5000000, 5000000, 5000000, 5000000, 5000000, 5000000, 5000000, 5000000, 2906086], "size": 52906086}}</script><script src="voice.js"></script><script src="shell.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>دخل و خرج خانه</title>
 <style>
@@ -1286,7 +1286,7 @@ function initVoice(d){if(!d){S.noDict=true;return paintMic()}S.dict=d;
 async function voiceDone(){const c=cur,b=$('#q-text');if(!c||c.kind!=='quick'||!b||!b.value.trim()||c.reading)return;c.reading=true;
   try{const t=b.value.trim(),{rows,left}=readText(t,$('#q-space').value),x=rows[0];
     if(!rows.length&&S.ai&&/چقدر|چند|کدام|[?؟]|多少|哪/.test(t))return await askLedger();
-    if(rows.length===1&&!left.length&&!rowsOf().length&&!x.doubt&&!x.monthly){try{await addOne(x,todayISO());if(cur===c)closeSheet()}catch(e){toast(saveErr(e))}return}
+    if(rows.length===1&&!left.length&&!rowsOf().length&&!window.SHELL.unsure&&!x.doubt&&!x.monthly){try{await addOne(x,todayISO());if(cur===c)closeSheet()}catch(e){toast(saveErr(e))}return}
     await parseQuick()}finally{c.reading=false}}
 /* called straight from the tap, because the microphone may only be opened that way */
 function voice(){if(!cur||cur.kind!=='quick')openQuick();if(S.dict)return micToggle();cur.sayHow=true;paintMic();const n=$('#micWrap');if(n)n.scrollIntoView({block:'nearest'})}

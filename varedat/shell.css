@@ -12,3 +12,4 @@
 .sh-box small{color:var(--muted);font-size:12px;line-height:1.7}.sh-box small:empty{display:none}
 #sh-nudge{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:color-mix(in srgb,var(--warn) 14%,var(--surface));border-radius:18px;padding:12px 14px;font-size:13px;line-height:1.8}
 #sh-nudge span{flex:1 1 200px}
+.sh-bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}.sh-bar[hidden]{display:none}.sh-bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .3s}.sh-say:empty{display:none}
