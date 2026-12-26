@@ -8,10 +8,10 @@ const standalone=()=>navigator.standalone===true||matchMedia('(display-mode: sta
 
 /* ---------- storage ---------- */
 let dbp=null;
-function open(){return dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open(DBN,1);
+function open(){return dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open(DBN,1);let late=false;const t=setTimeout(()=>{late=true;dbp=null;rej(new Error('no answer'))},5000);
   r.onupgradeneeded=()=>{r.result.createObjectStore('docs');r.result.createObjectStore('blobs')};
-  r.onsuccess=()=>{const d=r.result;d.onclose=()=>{dbp=null};d.onversionchange=()=>{d.close();dbp=null};res(d)};
-  r.onerror=()=>{dbp=null;rej(r.error)};r.onblocked=()=>{dbp=null;rej(new Error('blocked'))}}))}
+  r.onsuccess=()=>{const d=r.result;clearTimeout(t);if(late)return d.close();d.onclose=()=>{dbp=null};d.onversionchange=()=>{d.close();dbp=null};res(d)};
+  r.onerror=()=>{clearTimeout(t);dbp=null;rej(r.error)};r.onblocked=()=>{dbp=null;rej(new Error('blocked'))}}))}
 /* iOS can drop the storage connection while the app sleeps: open it again and repeat once */
 async function tx(store,mode,fn){for(let n=0;;n++){try{const d=await open();return await new Promise((res,rej)=>{const t=d.transaction(store,mode),q=fn(t.objectStore(store));
     t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error||q&&q.error);t.onabort=()=>rej(t.error||new Error('abort'))})}
@@ -41,7 +41,7 @@ const assets={async upload(b){const id='p'+newId(),type=PHOTO.test(b.type)?b.typ
   delete:id=>tx('blobs','readwrite',s=>s.delete(id))};
 const toB64=(buf,type)=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(new Blob([buf],{type}))});
 /* a backup made here carries the photos too, because no other copy of them exists */
-async function withPhotos(text){const o=JSON.parse(text),ids=new Set();Object.values(o.data||{}).forEach(a=>a.forEach(d=>Array.isArray(d.photos)&&d.photos.forEach(p=>ids.add(p))));
+async function withPhotos(text){const o=JSON.parse(text),ids=new Set();Object.values(o.data||{}).forEach(a=>a.forEach(d=>{if(!d)return;(Array.isArray(d.photos)?d.photos:[]).concat(d.photoId||[]).forEach(p=>typeof p==='string'&&p&&ids.add(p))}));
   const photos={};for(const id of ids){const p=await tx('blobs','readonly',s=>s.get(id));if(p)photos[id]={type:p.type,b64:await toB64(p.buf,p.type)}}
   if(Object.keys(photos).length)o.photos=photos;return JSON.stringify(o)}
 window.SHELL.restorePhotos=async ph=>{if(!ph||typeof ph!=='object')return;for(const [id,p] of Object.entries(ph)){if(!/^[\w\-.~]{1,120}$/.test(id)||!p||!PHOTO.test(p.type)||typeof p.b64!=='string')continue;
@@ -75,7 +75,30 @@ function browserVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRe
       r.onend=()=>{rec=null;emit('p',{text:''});emit('s',{state:'idle',reason:err||'stopped'});if(!live)rej({code:err||'stopped'});else if(err==='upstream_error'&&window.toast)window.toast('سرویس تشخیص گفتار جواب نداد. اینترنت را ببین یا همین‌جا بنویس.');ended.splice(0).forEach(f=>f())};
       rec=r;emit('s',{state:'starting'});try{r.start()}catch(e){rec=null;emit('s',{state:'idle',reason:'upstream_error'});rej({code:'upstream_error'})}})}}
 const caps={db,assets,downloads,dictation:makeDictation()};
-window.claude={use:async n=>{if(n==='db')await open();return caps[n]||null}};
+/* ---------- when the phone's storage does not open ----------
+   The app must never fall back to a second, temporary book: what was saved there vanished from view once the storage came back.
+   So it is tried a few times, and until it opens nothing is accepted. */
+async function openDb(){for(let n=0;;n++){try{await open();break}catch(e){if(n>2){stuck();return}await new Promise(r=>setTimeout(r,400*(n+1)))}}
+  try{const n=await bringBack();if(n)said(n)}catch(e){}}
+function whenBody(f){document.body?f():addEventListener('DOMContentLoaded',f)}
+function stuck(){whenBody(()=>box('<h2>حافظهٔ گوشی باز نشد</h2><p>ثبت‌هایت پاک نشده‌اند، ولی الان دیده نمی‌شوند و چیز تازه‌ای هم ثبت نمی‌شود. اپ را کامل ببند و دوباره باز کن. اگر درست نشد، گوشی را یک بار خاموش و روشن کن.</p><button class="sh-main" data-sh="again">دوباره امتحان کن</button>',()=>location.reload()))}
+function said(n){whenBody(()=>{const d=box(`<h2>${n.toLocaleString('fa-IR')} ثبت پیدا شد</h2><p>یک بار که حافظهٔ گوشی باز نشده بود، این‌ها جدا ذخیره شده بودند و در دفتر دیده نمی‌شدند. حالا به دفتر برگشتند. اگر آن‌ها را بعداً دوباره ثبت کرده‌ای، نسخهٔ تکراری را حذف کن.</p><button class="sh-main" data-sh="ok">باشد</button>`,()=>d.remove())})}
+/* records an earlier version left in that temporary book are put into the real one, all or none; what is already there is not touched */
+async function bringBack(){const L={khaneh:'homebook:',matab:'clinicbook:',varedat:'chinbook:'}[APP],C={khaneh:['entries','fixed','goals','debts'],matab:['entries','fixed','checks','claims','bills','stock','debts','lab'],varedat:['companies','shipments','sales','checks','expenses','agents','agentPays','payments']}[APP];
+  const read=k=>{try{return JSON.parse(localStorage.getItem(L+k)||'null')}catch(e){return null}},found=[];
+  for(const c of C){const a=read(c);if(Array.isArray(a))a.forEach(x=>{if(x&&typeof x==='object'&&typeof x.id==='string'&&x.id&&x.id!=='.'&&x.id!=='..'&&!x.id.includes('/')){const v={...x};delete v.id;found.push([key(c,x.id),v])}})}
+  const set=read('settings'),keys=[...C,'settings'].filter(k=>{try{return localStorage.getItem(L+k)!==null}catch(e){return false}});if(!keys.length)return 0;
+  const d=await open();let n=0;
+  await new Promise((res,rej)=>{const t=d.transaction('docs','readwrite'),s=t.objectStore('docs');t.oncomplete=res;t.onerror=t.onabort=()=>rej(t.error);
+    found.forEach(([k,v])=>{const q=s.get(k);q.onsuccess=()=>{if(q.result===undefined){n++;s.put(v,k)}}});
+    if(set&&typeof set==='object'){const q=s.get('settings/main');q.onsuccess=()=>{const o=q.result;if(!o)return void s.put(set,'settings/main');const m={...o},arr=x=>Array.isArray(x)?x:[];let ch=false;
+      const more=arr(set.spaces).filter(x=>x&&x.id&&!arr(o.spaces).some(y=>y&&y.id===x.id));if(more.length&&Array.isArray(o.spaces)){m.spaces=[...o.spaces,...more];ch=true}
+      if(set.cats&&typeof set.cats==='object'){const oc=o.cats||{},c2={...oc};for(const k of ['out','in']){const add=arr(set.cats[k]).filter(x=>!arr(oc[k]).includes(x));if(add.length){c2[k]=[...arr(oc[k]),...add];ch=true}}m.cats=c2}
+      if(ch)s.put(m,'settings/main')}}});
+  /* the old copy is set aside, not thrown away */
+  for(const k of keys)try{const v=localStorage.getItem(L+k);localStorage.removeItem(L+k);localStorage.setItem(DBN+':moved:'+k,v)}catch(e){}
+  return n}
+window.claude={use:async n=>{if(n==='db')await openDb();return caps[n]||null}};
 
 /* ---------- install help, sending the app on, backup reminder ---------- */
 function box(html,fn){const d=document.createElement('div');d.className='sh-veil';d.innerHTML=`<div class="sh-box" role="dialog" aria-modal="true" dir="rtl" lang="fa">${html}</div>`;

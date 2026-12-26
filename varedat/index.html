@@ -520,7 +520,7 @@ a.tile{transition:transform .2s var(--spring)}a.tile:active{transform:scale(.97)
 "use strict";
 /* ---------- language ---------- */
 /* build flags. SAMPLE: a show-only copy that never touches cloud storage. LANG0: the language a first visit opens in. */
-const SAMPLE=false,LANG0='fa',VER='2.1';
+const SAMPLE=false,LANG0='fa',VER='2.2';
 const LS=SAMPLE?'chinbook-sample:':'chinbook:',LANGS=['fa','en','zh'];
 const ui={chk:'all',chkView:'list',chkDir:'in',buyView:'list',period:'all',co:'all',stockQ:'',lang:LANG0,from:'',to:'',q:{},more:{},open:{}};
 try{const v=localStorage.getItem(LS+'co');if(v!==null)ui.co=v;const g=localStorage.getItem(LS+'lang');if(LANGS.includes(g))ui.lang=g}catch(e){}
@@ -547,9 +547,9 @@ function cmp(n){n=+n||0;const a=Math.abs(n);
 const TOM=()=>L('تومان','Toman','土曼');
 const latin=v=>String(v??'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫]/g,'.').replace(/[٬]/g,',');
 function toNum(v){const n=parseFloat(latin(v).replace(/[^0-9.\-]/g,''));return isFinite(n)?n:0}
-function fmtIn(v){let s=latin(v).replace(/[^0-9.]/g,'');if(/^\d{1,3}(\.\d{3}){2,}$/.test(s))s=s.replace(/\./g,'');
-  if(!s)return '';const p=s.split('.');const int=p[0].replace(/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+(?!\d))/g,',');
-  return locNum(p.length>1?int+'.'+p.slice(1).join('').slice(0,4):int)}
+function fmtIn(v){let s=latin(v).replace(/−/g,'-');const neg=/^\s*-/.test(s)?'-':'';s=s.replace(/[^0-9.]/g,'');if(/^\d{1,3}(\.\d{3}){2,}$/.test(s))s=s.replace(/\./g,'');
+  if(!s)return neg;const p=s.split('.');const int=p[0].replace(/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  return neg+locNum(p.length>1?int+'.'+p.slice(1).join('').slice(0,4):int)}
 /* what is typed shows in the digits of the language; toNum reads either kind */
 const locNum=s=>ui.lang==='fa'?s.replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]).replace(/,/g,'٬').replace(/\./g,'٫'):s;
 const numVal=n=>n?fmtIn(String(n)):'';
@@ -581,6 +581,7 @@ const iso=(y,m,d)=>y+'-'+pad(m)+'-'+pad(d);
 function todayISO(){const d=new Date();return iso(d.getFullYear(),d.getMonth()+1,d.getDate())}
 function isoToJ(s){const p=String(s||todayISO()).split('-').map(Number);return g2j(p[0],p[1],p[2])}
 function jToIso(jy,jm,jd){for(;jd>28;jd--){const g=j2g(jy,jm,jd),b=g2j(g[0],g[1],g[2]);if(b[1]===jm&&b[2]===jd)return iso(g[0],g[1],g[2])}const g=j2g(jy,jm,jd);return iso(g[0],g[1],g[2])}
+const jdim=(y,m)=>{if(m<=6)return 31;if(m<=11)return 30;const g=j2g(y,12,30),b=g2j(g[0],g[1],g[2]);return b[1]===12&&b[2]===30?30:29};
 /* year, month, day of an ISO date in the calendar of the current language, and back */
 const ymd=s=>EN()?String(s||todayISO()).split('-').map(Number):isoToJ(s);
 const fromYmd=(y,m,d)=>EN()?iso(y,m,Math.min(d,new Date(Date.UTC(y,m,0)).getUTCDate())):jToIso(y,m,d);
@@ -592,10 +593,12 @@ function addMonths(s,n){const p=ymd(s);let y=p[0],m=p[1]+n;while(m>12){m-=12;y++
 function addDays(s,n){const p=s.split('-').map(Number);const d=new Date(Date.UTC(p[0],p[1]-1,p[2]+n));return iso(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate())}
 /* a Jalali date written in text ("1405/10/03", "05-10-3") -> ISO, or '' */
 function jalaliIn(text){const m=latin(text).match(/(?:^|[^\d])((?:1[34])?\d{2})[\/\-.](\d{1,2})[\/\-.](\d{1,2})(?!\d)/);if(!m)return '';
-  let y=+m[1];if(y<100)y+=1400;const mo=+m[2],d=+m[3];if(y<1380||y>1450||mo<1||mo>12||d<1||d>31)return '';return jToIso(y,mo,d)}
+  let y=+m[1];if(y<100)y+=1400;const mo=+m[2],d=+m[3];if(y<1380||y>1450||mo<1||mo>12||d<1||d>jdim(y,mo))return '';return jToIso(y,mo,d)}
 /* a date an AI answer gives ("1405-10-03" Jalali, or a Gregorian ISO date) -> ISO, else today */
 function aiDate(v){if(typeof v!=='string')return todayISO();const m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(!m)return todayISO();
-  const y=+m[1],mo=+m[2],d=+m[3];if(mo<1||mo>12||d<1||d>31)return todayISO();if(y>1900&&y<2100)return iso(y,mo,d);if(y>1380&&y<1460)return jToIso(y,mo,d);return todayISO()}
+  const y=+m[1],mo=+m[2],d=+m[3];if(mo<1||mo>12||d<1||d>31)return todayISO();if(y>1900&&y<2100){const v=iso(y,mo,d);return addDays(v,0)===v?v:todayISO()}if(y>1380&&y<1460&&d<=jdim(y,mo))return jToIso(y,mo,d);return todayISO()}
+/* a date was given but is not in the calendar */
+const aiBadDate=v=>{if(v===null||v===undefined||v==='')return false;const m=String(v).match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(!m)return true;const y=+m[1],mo=+m[2],d=+m[3];if(mo<1||mo>12||d<1)return true;if(y>1380&&y<1460)return d>jdim(y,mo);const g=iso(y,mo,d);return !(y>1900&&y<2100)||addDays(g,0)!==g};
 
 /* an amount written out in Persian words, so a cheque can be compared with its handwriting */
 const NW=[['','یک','دو','سه','چهار','پنج','شش','هفت','هشت','نه','ده','یازده','دوازده','سیزده','چهارده','پانزده','شانزده','هفده','هجده','نوزده'],['','','بیست','سی','چهل','پنجاه','شصت','هفتاد','هشتاد','نود'],['','صد','دویست','سیصد','چهارصد','پانصد','ششصد','هفتصد','هشتصد','نهصد'],['','هزار','میلیون','میلیارد','هزار میلیارد']];
@@ -664,8 +667,8 @@ function derive(D){
     .sort((a,b)=>((a.status==='pending'?0:1)-(b.status==='pending'?0:1))||(a.due||'').localeCompare(b.due||''));
   ships.forEach(s=>{s.paid={CNY:0,T:0,AED:0,USD:0};s.recs=[];s.sold=0;(s.items||[]).forEach(i=>{const k=ix[s.id+'|'+i.id];if(k)s.sold+=k.sold})});
   const recs=(D.payments||[]).map(p=>{const sh=shIx[p.shipId],cu=CURS.includes(p.cur)?p.cur:'T',o={...p,cur:cu,ship:sh,photos:photosOf(p),coName:sh?sh.coName:coName(p.companyId)};if(sh){sh.paid[cu]+=+p.amount||0;sh.recs.push(o)}return o}).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  /* dirham and dollar receipts count towards the Toman side at the rate written on this purchase's own freight legs */
-  ships.forEach(s=>{const rt=k=>{const l=Object.values(s.legs||{}).find(l=>l&&l.cur===k&&+l.rate>0);return l?+l.rate:0};s.paidT=s.paid.T+s.paid.AED*rt('AED')+s.paid.USD*rt('USD');
+  /* dirham and dollar receipts count towards the Toman side: each freight leg is filled in its order, at its own rate */
+  ships.forEach(s=>{const inT=k=>{let v=s.paid[k],t=0,rate=0;['cn','ae','ir'].forEach(n=>{const l=(s.legs||{})[n];if(!l||l.cur!==k||!(+l.rate>0))return;rate=+l.rate;const use=Math.min(v,+l.amount||0);t+=use*rate;v-=use});return t+v*rate};s.paidT=s.paid.T+inT('AED')+inT('USD');
     s.leftCny=Math.max(0,s.c.cnyPaid-s.paid.CNY);s.chks=checks.filter(c=>c.ship===s&&c.status!=='bounced');s.chkT=s.chks.reduce((a,c)=>a+(+c.amount||0),0);s.leftT=Math.max(0,s.c.tDue-s.paidT-s.chkT)});
   const exps=(D.expenses||[]).map(e=>({...e,coName:coName(e.companyId)})).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const pays=(D.agentPays||[]).map(p=>({...p})).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
@@ -714,20 +717,26 @@ function derive(D){
 /* ---------- reading spoken notes and bank SMS without AI ---------- */
 const W1={صفر:0,یک:1,یه:1,دو:2,سه:3,چهار:4,چار:4,پنج:5,شش:6,شیش:6,هفت:7,هشت:8,نه:9,ده:10,یازده:11,دوازده:12,سیزده:13,چهارده:14,پانزده:15,پونزده:15,شانزده:16,شونزده:16,هفده:17,هیفده:17,هجده:18,هیجده:18,نوزده:19,بیست:20,سی:30,چهل:40,پنجاه:50,شصت:60,هفتاد:70,هشتاد:80,نود:90,صد:100,یکصد:100,دویست:200,سیصد:300,چهارصد:400,پانصد:500,پونصد:500,ششصد:600,شیشصد:600,هفتصد:700,هشتصد:800,نهصد:900};
 const WM={هزار:1e3,میلیون:1e6,ملیون:1e6,میلیارد:1e9,ملیارد:1e9,thousand:1e3,k:1e3,million:1e6,m:1e6,billion:1e9};
-function catGuess(t){t=String(t).toLowerCase();return /باربری|حمل|کرایه|تریلی|کامیون|freight|shipping|truck/.test(t)?CATS[0]:/گمرک|ترخیص|customs|clearance/.test(t)?CATS[1]:/بلیط|بلیت|هتل|سفر|پرواز|ویزا|flight|hotel|ticket|travel|visa/.test(t)?CATS[2]:/اجاره|مغازه|انبار|rent|warehouse|storage/.test(t)?CATS[3]:/حقوق|دستمزد|کارگر|salary|wage/.test(t)?CATS[4]:/ناهار|نهار|شام|غذا|رستوران|صبحانه|lunch|dinner|food|restaurant/.test(t)?CATS[5]:/کارمزد|bank fee/.test(t)?CATS[6]:CATS[7]}
+function catGuess(t){t=String(t).toLowerCase();return /باربری|حمل|کارگو|cargo|کرایه|تریلی|کامیون|freight|shipping|truck/.test(t)?CATS[0]:/گمرک|ترخیص|customs|clearance/.test(t)?CATS[1]:/بلیط|بلیت|هتل|سفر|پرواز|ویزا|flight|hotel|ticket|travel|visa/.test(t)?CATS[2]:/اجاره|مغازه|انبار|rent|warehouse|storage/.test(t)?CATS[3]:/حقوق|دستمزد|کارگر|salary|wage/.test(t)?CATS[4]:/ناهار|نهار|شام|غذا|رستوران|صبحانه|lunch|dinner|food|restaurant/.test(t)?CATS[5]:/کارمزد|bank fee/.test(t)?CATS[6]:CATS[7]}
 const JOIN100=t=>t.replace(/(^|\s)(یک|یه|دو|سه|سی|سي|چار|پنج|پون|شیش)[ \u200c]*صد(?=\s|$)/g,(m,a,b)=>a+{یک:'صد',یه:'صد',دو:'دویست',سه:'سیصد',سی:'سیصد','سي':'سیصد',چار:'چهارصد',پنج:'پانصد',پون:'پانصد',شیش:'ششصد'}[b]).replace(/(^|\s)(سه|چهار|چار|پان|پون|شش|شیش|هفت|هشت|نه)[ \u200c]صد(?=\s|$)/g,(m,a,b)=>a+({'سه':'سی','چار':'چهار','پون':'پان','شیش':'شش'}[b]||b)+'صد');
+/* a number said in words or digits, from one word on: "هزار میلیارد" multiplies, and "۵۰ هزار و ۳۰۰ هزار" is two sums, not one */
+function numRun(tk,i){const isD=t=>/^\d+(\.\d+)?$/.test(t),k=t=>String(t||'').toLowerCase(),unit=t=>WM[k(t)]>1?WM[k(t)]:0,isN=t=>t!==undefined&&(isD(t)||k(t) in W1||unit(t)>0||t==='نیم');
+  const ahead=n=>{while(n<tk.length&&(isN(tk[n])&&!unit(tk[n])||(tk[n]==='و'||k(tk[n])==='and')&&isN(tk[n+1])))n++;return unit(tk[n])};
+  let j=i,total=0,curv=0,mult=false,dig=false,last=0,half=false;const next=n=>{const u=ahead(n);return last>0&&u>0&&(u===last||u>last&&total>=1e4)};
+  while(j<tk.length){const t=tk[j],u=unit(t);
+    if(t==='و'||k(t)==='and'){if(j+1<tk.length&&isN(tk[j+1])&&!(!curv&&next(j+1))){j++;continue}break}
+    if(isD(t)||k(t) in W1){if(j>i&&!curv&&next(j))break;if(isD(t)){curv+=parseFloat(t);dig=true}else curv+=W1[k(t)];half=false}
+    else if(t==='نیم'){half=curv===0;curv+=.5}
+    else if(u){if(last&&u>last)total=(total+curv)*u;else total+=(curv||1)*u;curv=0;mult=true;last=u;half=false}
+    else break;j++}
+  total+=half&&last?last/2:last>=1e6&&curv>0&&curv<1000?curv*last/1000:curv;return {total,j,mult,dig}}
+/* is the "and" at this place between two sums? */
+function andSplits(tk,i){const num=t=>t!==undefined&&(/^\d+(\.\d+)?$/.test(t)||t.toLowerCase() in W1||WM[t.toLowerCase()]>1||t==='نیم');if(!(num(tk[i-1])&&num(tk[i+1])))return true;let s=i-1;while(s>0&&(num(tk[s-1])||tk[s-1]==='و'&&num(tk[s-2])))s--;while(s<i){const r=numRun(tk,s);if(r.j>=i)return r.j===i;s=Math.max(r.j,s+1);if(tk[s]==='و'&&s<i)s++}return true}
 function spokenAmount(text){const tk=JOIN100(latin(text)).replace(/(\d),(?=\d)/g,'$1').replace(/(\d)(?=[آ-یA-Za-z])/g,'$1 ').replace(/\u200c/g,' ').split(/\s+/).filter(Boolean);
   let best=null,i=0;const key=t=>t.toLowerCase();
   while(i<tk.length){const isN=t=>/^\d+(\.\d+)?$/.test(t)||key(t) in W1||key(t) in WM||t==='نیم';
     if(!/^\d+(\.\d+)?$/.test(tk[i])&&!(tk[i] in W1)&&!(tk[i] in WM&&/[آ-ی]/.test(tk[i]))&&tk[i]!=='نیم'){i++;continue}
-    let j=i,total=0,curv=0,mult=false,last=0;
-    while(j<tk.length){const t=tk[j],kt=key(t);
-      if(/^\d+(\.\d+)?$/.test(t))curv+=parseFloat(t);else if(kt in W1)curv+=W1[kt];else if(t==='نیم'){if(last&&!curv)total+=last/2;else curv+=.5}
-      else if(kt in WM){total+=(curv||1)*WM[kt];curv=0;mult=true;last=WM[kt]}
-      else if((t==='و'||kt==='and')&&j+1<tk.length&&isN(tk[j+1])){j++;continue}else break;
-      j++}
-    /* "two million and five hundred" is said for 2,500,000: a small number left after million or billion counts in the next unit down */
-    total+=last>=1e6&&curv>0&&curv<1000?curv*last/1000:curv;
+    const {total,j,mult}=numRun(tk,i);
     if((mult||total>=1000)&&(!best||total>best.value))best={value:total,from:i,to:j};
     i=Math.max(j,i+1)}
   if(!best)return null;
@@ -751,13 +760,27 @@ function noteDate(s){const today=todayISO();let date='',t=s;const cut=(re,f)=>{i
   cut(/(\S+) روز (?:پیش|قبل)/,m=>{const n=num(m[1]);return n?addDays(today,-n):''});
   cut(/پرریروز|پس پریروز/,()=>addDays(today,-3));cut(/پریروز|پریشب/,()=>addDays(today,-2));cut(/دیروز|دیشب|\byesterday\b/i,()=>addDays(today,-1));cut(/امروز|امشب|\btoday\b/i,()=>today);
   return {date:date||today,text:t.replace(/\s+/g,' ').trim(),vague:!date&&(VAGUE.test(s)||/\b(?:last|ago)\b/i.test(s))}}
+/* why a piece of text is not a payment that happened: not paid, owed, a date that cannot be, a balance */
+const NEGV=/(?<![آ-ی])(?:ن(?:داد|گرفت|کرد|خرید|ریخت|شد|پرداخت|پرداز|فروخت|رسید|فرستاد)[آ-ی]*|نمی ?[آ-ی]{2,}|نباید)(?![آ-ی])/,
+  OWEDV=/(?<![آ-ی])(?:بدهکار[آ-ی]*|طلبکار[آ-ی]*|مقروض[آ-ی]*|(?:طلب|بدهی|قرض) دار(?:م|یم|د|ند))(?![آ-ی])/,
+  /* "for tomorrow", "tomorrow's visit" name a thing, not the day of the payment */
+  TOMOR=/(?<![آ-ی])(?<!(?:برای|واسه|نوبت|وقت|قرار|جلسه|کلاس|بلیت|بلیط|پرواز|سفر|مهمانی|سفارش|صبحانه|ناهار|شام|عمل|ویزیت|بار|تحویل) )(?:پس ?)?فردا(?![آ-ی])/;
+/* a day that is not in the calendar (31 Azar, month 13) is asked about, never moved to a neighbour */
+function badDay(s){s=norm(latin(s));for(const m of s.matchAll(/(?<![\d\/\-.])((?:1[34])?\d{2})([\/\-.])(\d{1,2})\2(\d{1,2})(?![\d])/g)){if(m[1].length!==4&&m[2]!=='/')continue;let y=+m[1];if(y<100)y+=1400;const mo=+m[3],d=+m[4];if(mo<1||mo>12||d<1||d>jdim(y,mo))return true}
+  for(const m of s.matchAll(new RegExp('(\\S+) (?:ماه )?('+JM.join('|')+')(?: ماه)?(?: (1[34]\\d\\d))?(?![آ-ی])','g'))){const d=/^\d{1,2}$/.test(m[1])?+m[1]:W1[m[1]]||W1[m[1].replace(/م$/,'')]||0;if(!d)continue;if(d>jdim(m[3]?+m[3]:isoToJ(todayISO())[0],JM.indexOf(m[2])+1))return true}
+  return false}
+const holdWhy=p=>{const t=norm(p);return NEGV.test(t)?'neg':OWEDV.test(t)?'owed':badDay(t)||TOMOR.test(t)&&PASTV.test(t)&&!/ماهیانه|ماهانه|هر ?ماه/.test(t)?'date':/^(?:مانده|موجودی)(?=\s)/.test(t)&&!PASTV.test(t)?'bal':''};
+/* one sum in a foreign currency, however small: "300 دلار", "350 USD", "$20" */
+const FXW='(?:یوان|دلار|درهم|CNY|RMB|USD|AED)';
+function fxSum(text){const n=latin(text).replace(/(\d),(?=\d{3})/g,'$1').replace(/\$\s*(\d+(?:\.\d+)?)/g,'$1 USD'),m=n.match(/\d+(?:\.\d+)?/g),k=n.match(new RegExp('(\\d+(?:\\.\\d+)?)\\s*'+FXW+'(?![آ-یA-Za-z])','i'));return m&&m.length===1&&k?{value:+k[1],rest:n.replace(k[1],' ')}:null}
+const moneyIn=t=>spokenAmount(t)||fxSum(t);
 const PAIDF=new RegExp(NOTL+'(?:دادم|دادیم|پرداخت|پرداختم|واریز کردم|حواله|فرستادم|ریختم|کارگو|حمل|کرایه|باربری|هزینه)'+NOTR),
   CURW=[['CNY',/یوان|CNY|RMB|¥|元/i],['USD',/دلار|USD|\$/i],['AED',/درهم|AED/i]];
 /* an amount is taken only when the line holds one sum in one currency; a rate, a sale or a loan is left to the person */
-function localForm(p){if(FUTV.test(p)||FUTT.test(p)&&!PASTV.test(p)||CHQ.test(p)||GOODS.test(p)||/\d{10,}/.test(p))return null;
+function localForm(p){if(holdWhy(p)||FUTV.test(p)||FUTT.test(p)&&!PASTV.test(p)||CHQ.test(p)||GOODS.test(p)||/\d{10,}/.test(p))return null;
   const d=noteDate(p);let a=spokenAmount(d.text);
   /* small sums such as "300 dollars": the only number in the line, right before its currency */
-  if(!a){const n=latin(d.text).replace(/(\d),(?=\d{3})/g,'$1'),m=n.match(/\d+(?:\.\d+)?/g),k=n.match(/(\d+(?:\.\d+)?)\s*(?:یوان|دلار|درهم)/);if(m&&m.length===1&&k)a={value:+k[1],rest:n.replace(k[1],' ')}}
+  if(!a)a=fxSum(d.text);
   if(d.vague||d.date>todayISO()||!a||!(a.value>0)||spokenAmount(a.rest)||/(?:^|\s)[-−]\s*\d|منفی|نرخ|قیمت|هر (?:یوان|دلار|درهم)/.test(p))return null;
   const cs=CURW.filter(c=>c[1].test(p)),tom=/تومان|تومن|ریال/.test(p),got=/(?<![آ-ی])گرفتم(?![آ-ی])/.test(p),
     /* "took a taxi" is spending; "took money from Ahmadi" is not. The name of someone who owes you settles it */
@@ -775,21 +798,21 @@ function localReview(text){
   plain(text).split(/\n\s*\n/).forEach(chunk=>{const ls=chunk.split('\n'),bank=ls.filter(l=>!spoken.test(l)).join('\n').trim();
     if(bank&&sms(bank)){parseLocal(bank).forEach(x=>{if(x.unsure)return no(x.raw,'sms');if(x.kind==='in'){ins++;return}rows.push({...x,note:x.raw.slice(0,200),raw:undefined})});chunk=ls.filter(l=>spoken.test(l)).join('\n')}
     /* one line may hold several expenses, split at a comma or at "and" between two amounts */
-    chunk.replace(/(\d),(?=\d{3}(?:\D|$))/g,'$1').replace(/(\d),(?=\d{3}(?:\D|$))/g,'$1').split(/[\n؛;،,]+/).forEach(line=>{const pieces=[];let c=[];const tk=line.trim().split(/\s+/).filter(Boolean);
-      tk.forEach((t,i)=>{if((t==='و'||t==='and')&&c.length&&i+1<tk.length&&!(isNum(tk[i-1])&&isNum(tk[i+1]))&&spokenAmount(c.join(' '))&&spokenAmount(tk.slice(i+1).join(' '))){pieces.push(c.join(' '));c=[]}else c.push(t)});if(c.length)pieces.push(c.join(' '));
-      pieces.forEach(p=>{if(/\d{10,}/.test(p)||/^(?:مانده|موجودی|حساب|کارت|شبا)/.test(p))return no(p,'amount');
+    chunk.replace(/(\d),(?=\d{3}(?:\D|$))/g,'$1').replace(/(\d),(?=\d{3}(?:\D|$))/g,'$1').replace(/([آ-ی]{3}|\d)[.!؟?]+(?=\s|$)/g,'$1\n').split(/[\n؛;،,]+/).forEach(line=>{const pieces=[];let c=[];const tk=line.trim().split(/\s+/).filter(Boolean);
+      tk.forEach((t,i)=>{if((t==='و'||t==='and')&&c.length&&i+1<tk.length&&andSplits(tk,i)&&moneyIn(c.join(' '))&&moneyIn(tk.slice(i+1).join(' '))){pieces.push(c.join(' '));c=[]}else c.push(t)});if(c.length)pieces.push(c.join(' '));
+      pieces.forEach(p=>{const hw=holdWhy(p);if(hw)return no(p,hw==='bal'?'amount':hw);if(/\d{10,}/.test(p)||/^(?:مانده|موجودی|حساب|کارت|شبا)/.test(p))return no(p,'amount');
         const lf=localForm(p);if(lf&&(lf.type!=='money_received'||openSales().length)){forms.push(lf);return}
         if(FOREIGN.test(p))return no(p,'form');if(CHQ.test(p)||GOODS.test(p))return no(p,'form');
         if(INCOME.test(p)||/گرفتم/.test(p)&&/(?:^|\s)(?:از|پول|نقد|طلب|قرض|وام|پیش ?پرداخت)(?=\s)/.test(p))return no(p,'form');
         if(FUTV.test(p)||FUTT.test(p)&&!PASTV.test(p))return no(p,'future');
-        const d=noteDate(p),a=spokenAmount(d.text);if(!a||!(a.value>0))return no(p,'amount');if(spokenAmount(a.rest)||/(?:^|\s)[-−]\s*\d|منفی/.test(p))return no(p,'amount');if(d.date>todayISO())return no(p,'future');
+        const d=noteDate(p),a=spokenAmount(d.text);if(!a||!(a.value>0))return no(p,'amount');if(moneyIn(a.rest)||/(?:^|\s)\d[\d.]*\s*(?:تومان|تومن|ریال)/.test(a.rest)||/(?:^|\s)[-−]\s*\d|منفی/.test(p))return no(p,'amount');if(d.date>todayISO())return no(p,'future');
         const amount=Math.round(/ریال|\brials?\b/i.test(p)?a.value/10:a.value),
           title=a.rest.replace(/(?<![آ-ی])(?:تومان|تومن|ریال|خرج کردم|پرداخت کردم|هزینه کردم|هزینه شد|خرج شد|پرداخت شد|خرج|کردم|گرفتم|خریدم|دادم|شد)(?![آ-ی])/g,' ').replace(/\b(tomans?|rials?|i|spent|paid|for|on)\b/gi,' ').replace(/(^|\s)[-−:]+(?=\s|$)/g,' ').replace(/\s+/g,' ').trim().replace(/^(?:برای|بابت|واسه)\s+/,'').replace(/\s+(?:برای|بابت|واسه)$/,'').trim();
         if(!Number.isSafeInteger(amount)||amount<=0)return no(p,'amount');if(!title)return no(p,'title');
         rows.push({title,amount,kind:'out',date:d.date,vague:d.vague,cat:catGuess(p),source:'voice',note:p.slice(0,200)})})})});
   return {rows,ins,left,why,forms}}
 /* why some lines stayed in the box, in one sentence */
-const leftNote=w=>[w.form&&L('خرید، فروش، دریافت، چک و مبلغ ارزی را از دکمهٔ + ثبت کن','use the + button for purchases, sales, money received, cheques and foreign currency','采购、销售、收款、支票和外币请用 + 按钮'),w.future&&L('پرداخت آینده هنوز خرج نیست','a future payment is not an expense yet','未来付款还不是支出'),w.title&&L('بنویس بابت چه بود','say what it was for','请写明用途'),(w.amount||w.sms)&&L('مبلغ روشن نیست','the amount is not clear','金额不明确')].filter(Boolean).join(L('؛ ','; ','；'));
+const leftNote=w=>[w.form&&L('خرید، فروش، دریافت، چک و مبلغ ارزی را از دکمهٔ + ثبت کن','use the + button for purchases, sales, money received, cheques and foreign currency','采购、销售、收款、支票和外币请用 + 按钮'),w.neg&&L('«نشده» است و پولی جابه‌جا نشده','it says not paid or not received','写明未付或未收'),w.owed&&L('بدهی یا طلب است، نه پرداخت','it is a debt, not a payment','是欠款，不是付款'),w.date&&L('تاریخ درست نیست یا با فعل جمله نمی‌خواند','the date is not valid or does not fit the verb','日期无效或与动词矛盾'),w.future&&L('پرداخت آینده هنوز خرج نیست','a future payment is not an expense yet','未来付款还不是支出'),w.title&&L('بنویس بابت چه بود','say what it was for','请写明用途'),(w.amount||w.sms)&&L('مبلغ روشن نیست','the amount is not clear','金额不明确')].filter(Boolean).join(L('؛ ','; ','；'));
 
 function parseLocal(text){const out=[];const today=todayISO();
   const act=/برداشت|واریز|خرید|انتقال|مبلغ|پرداخت/,parts=[];
@@ -882,7 +905,7 @@ async function initStore(){
       if(!snap.metadata.fromCache){S.confirmed[c]=true;if(COLS.every(k=>S.confirmed[k])){clearTimeout(slow);S.errKey=''}}
       S.ready=true;render();tryRestore()},
     e=>{clearTimeout(slow);S.ready=true;S.errKey='lost';render()}));
-    db.doc('settings/main').onSnapshot(snap=>{if(snap.exists)loadSet(snap.data());if(S.ready&&!(document.activeElement&&document.activeElement.id==='margin-in'))render()},()=>{})}
+    db.doc('settings/main').onSnapshot(snap=>{if(snap.exists)loadSet(snap.data());if(snap.exists||!snap.metadata||!snap.metadata.fromCache)S.setOk=true;if(S.ready&&!(document.activeElement&&document.activeElement.id==='margin-in'))render()},()=>{})}
   else{clearTimeout(slow);loadLocal();try{loadSet(JSON.parse(localStorage.getItem(LS+'settings')||'{}'))}catch(e){}S.ready=true;S.errKey=SAMPLE?'sample':'local';render();tryRestore()}}
 
 /* ---------- views ---------- */
@@ -1431,22 +1454,46 @@ function go(kind,id){const demo=isDemo();closeSheet();
   if(demo)return toast(L('این‌ها نمونه‌اند؛ بعد از ثبت داده خودت می‌توانی بازشان کنی.','These are samples; you can open records once you add your own.','这些是示例；添加自己的数据后即可打开记录。'));
   ({ship:openShip,sale:openSale,check:openCheck,exp:openExp,rec:openRec,agent:openAgent}[kind]||(()=>{}))(id)}
 /* ---- backup, restore, calendar file ---- */
-async function backup(){if(!S.dl)return toast(noDl());if(S.db&&!COLS.every(c=>S.confirmed[c]))return toast(L('هنوز همه داده‌ها بارگذاری نشده‌اند؛ بعداً پشتیبان بگیر.','Not all records have loaded yet; try backup again later.','数据尚未全部加载，请稍后备份。'));const data={};COLS.forEach(c=>data[c]=S.data[c]);
+async function backup(){if(!S.dl)return toast(noDl());if(S.db&&!(S.setOk&&COLS.every(c=>S.confirmed[c])))return toast(L('هنوز همه داده‌ها بارگذاری نشده‌اند؛ بعداً پشتیبان بگیر.','Not all records have loaded yet; try backup again later.','数据尚未全部加载，请稍后备份。'));const data={};COLS.forEach(c=>data[c]=S.data[c]);
   try{await S.dl.save({filename:'daftar-backup-'+todayISO()+'.json',data:JSON.stringify({app:'chinbook',version:1,exported:new Date().toISOString(),settings:S.set,data})});try{localStorage.setItem(LS+'backup',todayISO())}catch(e){}toast(L('پشتیبان داده‌ها ذخیره شد؛ عکس‌ها هم داخلش هست.','Data backup saved; photos are included.','数据备份已保存；照片也包含在内。'))}catch(e){toast(dlErr(e))}}
 function openRestore(){openSheet('restore',null,L('بازیابی از پشتیبان','Restore from a backup','从备份恢复'),`<label class="f">${L('فایل پشتیبان (.json) را انتخاب کن','Choose the backup file (.json)','选择备份文件 (.json)')}<input type="file" id="b-file" accept=".json,application/json"></label>
-  <div class="note">${L('موارد داخل پشتیبان به دفتر اضافه می‌شوند و اگر موردی با همان شناسه باشد، نسخه پشتیبان جای آن می‌نشیند. چیزی حذف نمی‌شود. عکس‌ها از پشتیبانی که همین اپ ساخته برمی‌گردند؛ پشتیبان نسخهٔ داخل Claude عکس ندارد.','Entries in the backup are added to the ledger; an entry with the same id is replaced by the backup copy. Nothing is deleted. Photos come back only if the backup was made from this same ledger.','备份中的记录会添加到账本；相同编号的记录会被备份中的版本替换。不会删除任何数据。只有备份来自同一个账本时，照片才能恢复。')}</div>
+  <div class="note">${L('موارد داخل پشتیبان به دفتر اضافه می‌شوند و اگر موردی فرق داشته باشد، قبل از بازیابی می‌پرسد. چیزی حذف نمی‌شود، دریافت تازه‌تر پس گرفته نمی‌شود. عکس‌ها از پشتیبانی که همین اپ ساخته برمی‌گردند؛ پشتیبان نسخهٔ داخل Claude عکس ندارد.','Entries in the backup are added to the ledger; if an entry differs you are asked first, and newer payments are never undone. Nothing is deleted. Photos come back only if the backup was made from this same ledger.','备份中的记录会添加到账本；若有不同会先询问，较新的收付不会被撤销。不会删除任何数据。只有备份来自同一个账本时，照片才能恢复。')}</div>
   <div class="sum" id="b-info" hidden></div>`,L('بازیابی','Restore','恢复'));$('#saveBtn').disabled=true}
-async function readBackup(file){const sheet=cur,info=$('#b-info'),btn=$('#saveBtn');if(!sheet||sheet.kind!=='restore')return;sheet.restore=null;btn.disabled=true;
+/* ---- bringing a backup back without undoing newer payments ---- */
+const realDay=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&addDays(v,0)===v;
+/* a record with a negative or unreadable sum, or a day that does not exist, is not brought in */
+function badRow(c,d){const no=(v,neg)=>v!==undefined&&v!==null&&v!==''&&(!Number.isFinite(+v)||!neg&&+v<0),day=(v,must)=>v===undefined||v===null||v===''?!!must:!realDay(v),list=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object'):[];
+  if(['amount','cost','target','cash','qty','price','rate','cny','min','units','times','before','off'].some(k=>no(d[k])))return true;
+  if(['date','due','sent','back','payDue','deadline','exp','since'].some(k=>day(d[k],k==='date'&&['entries','expenses'].includes(c))))return true;
+  if(['pays','cashLog'].some(k=>list(d[k]).some(p=>no(p.amount)||day(p.date)))||list(d.deps).some(p=>no(p.amount,true)||day(p.date)))return true;
+  return list(d.items).some(i=>no(i.qty)||no(i.cny))||list(d.extras).some(e=>no(e.amount))||(d.legs&&typeof d.legs==='object'?Object.values(d.legs):[]).some(l=>l&&(no(l.amount)||no(l.rate)))}
+/* records joined by one payment move together: all from the backup, or all left as they are now. What has newer payments stays as it is */
+function planRestore(docs,mode){const flat=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v),strip=o=>{const x={...o};delete x.id;return x},K=(c,id)=>c+'/'+id,now=new Map(),old=new Map(docs.map(([c,d])=>[K(c,d.id),d])),up=new Map();
+  COLS.forEach(c=>S.data[c].forEach(d=>now.set(K(c,d.id),d)));
+  const find=a=>{while(up.has(a)&&up.get(a)!==a)a=up.get(a);return a},join=(a,b)=>{a=find(a);b=find(b);if(a!==b)up.set(a,b)},pays=d=>[...(Array.isArray(d.pays)?d.pays:[]),...(Array.isArray(d.cashLog)?d.cashLog:[]),...(Array.isArray(d.deps)?d.deps:[])].filter(Boolean),
+    links=(k,d)=>{pays(d).forEach(p=>{if(p.entryId)join(k,K('entries',p.entryId));if(p.pid)join(k,'pid/'+p.pid)});if(d.entryId)join(k,K('entries',d.entryId))};
+  now.forEach((d,k)=>links(k,d));old.forEach((d,k)=>links(k,d));
+  const same=k=>now.has(k)&&old.has(k)&&flat(strip(now.get(k)))===flat(strip(old.get(k))),pk=p=>p.pid||p.id||p.entryId||p.date+'|'+p.amount,
+    newer=(n,o)=>{const have=pays(o).map(pk);return pays(n).some(p=>{const i=have.indexOf(pk(p));if(i<0)return true;have.splice(i,1);return false})||(+n.cash||0)>(+o.cash||0)||n.entryId&&!o.entryId||['cleared','bounced','done'].includes(n.status)&&n.status!==o.status};
+  const g=new Map();[...new Set([...now.keys(),...old.keys()])].forEach(k=>{const r=find(k);if(!g.has(r))g.set(r,[]);g.get(r).push(k)});
+  const out={write:[],add:0,diff:0,kept:0,same:0};
+  g.forEach(ks=>{const ch=ks.filter(k=>now.has(k)&&old.has(k)&&!same(k)),add=ks.filter(k=>!now.has(k)&&old.has(k));out.same+=ks.filter(same).length;
+    const keep=ch.length&&(ch.some(k=>newer(now.get(k),old.get(k)))||ks.length>1&&ks.some(k=>now.has(k)&&!old.has(k)));
+    if(keep){out.kept+=ch.length+add.length;return}out.diff+=ch.length;if(ch.length&&mode==='now')return;out.add+=add.length;
+    [...add,...ch].forEach(k=>out.write.push([k.slice(0,k.indexOf('/')),old.get(k)]))});
+  return out}
+async function readBackup(file){const sheet=cur,info=$('#b-info'),btn=$('#saveBtn');if(!sheet||sheet.kind!=='restore')return;sheet.restore=null;btn.disabled=true;let bad=0;
   try{if(file.size>400e6)throw 0;const o=JSON.parse(await file.text());if(cur!==sheet)return;if(!o||o.app!=='chinbook'||!o.data||typeof o.data!=='object')throw 0;
     const okId=id=>typeof id==='string'&&/^[A-Za-z0-9_\-.~:@+]{1,120}$/.test(id)&&id!=='.'&&id!=='..',isDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v),arr=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)):[],docs=[];
-    COLS.forEach(c=>{(Array.isArray(o.data[c])?o.data[c]:[]).forEach(d=>{if(!d||typeof d!=='object'||Array.isArray(d)||!okId(d.id))return;const x={...d};
+    COLS.forEach(c=>{(Array.isArray(o.data[c])?o.data[c]:[]).forEach(d=>{if(!d||typeof d!=='object'||Array.isArray(d)||!okId(d.id))return;const x={...d};if(badRow(c,x)){bad++;return}
       ['date','due'].forEach(k=>{if(k in x&&!isDate(x[k]))x[k]=todayISO()});
       if(c==='shipments'){x.items=arr(x.items);x.extras=arr(x.extras);x.legs=x.legs&&typeof x.legs==='object'&&!Array.isArray(x.legs)?x.legs:{}}
       if('cashLog' in x)x.cashLog=arr(x.cashLog);if('photos' in x)x.photos=Array.isArray(x.photos)?x.photos.filter(p=>typeof p==='string'):[];docs.push([c,x])})});
-    if(!docs.length||docs.length>20000)throw 0;sheet.restore={docs,photos:o.photos,settings:o.settings&&typeof o.settings==='object'?o.settings:null};
-    info.hidden=false;info.textContent=L(fa(docs.length)+' مورد در این پشتیبان هست'+(typeof o.exported==='string'?' (ساخته‌شده در '+o.exported.slice(0,10)+')':'')+'.',fa(docs.length)+' entries are in this backup'+(typeof o.exported==='string'?' (made on '+o.exported.slice(0,10)+')':'')+'.','此备份中有 '+fa(docs.length)+' 条记录'+(typeof o.exported==='string'?'（备份于 '+o.exported.slice(0,10)+'）':'')+'。');
-    btn.disabled=false;btn.textContent=btn.dataset.label=L('بازیابی '+fa(docs.length)+' مورد','Restore '+fa(docs.length)+' entries','恢复 '+fa(docs.length)+' 条')}
-  catch(e){if(cur!==sheet)return;info.hidden=false;info.textContent=L('این فایل، پشتیبان این دفتر نیست یا خراب است.','This file is not a backup of this ledger, or it is damaged.','此文件不是本账本的备份，或已损坏。')}}
+    const st=o.settings&&typeof o.settings==='object'&&!Array.isArray(o.settings)&&Object.keys(o.settings).length?o.settings:null;if(!docs.length&&bad)throw {bad};if(!docs.length&&!st)throw 0;if(docs.length>20000)throw 0;sheet.restore={docs,photos:o.photos,settings:st,only:!docs.length};
+    const pl=planRestore(docs),day=typeof o.exported==='string'?o.exported.slice(0,10):'',when=day?L(' (ساخته‌شده در '+day+')',' (made on '+day+')','（备份于 '+day+'）'):'',ln=(n,t)=>n?'<br>'+fa(n)+' '+t:'';
+    info.hidden=false;info.innerHTML=(docs.length?L(fa(docs.length)+' مورد در این پشتیبان هست',fa(docs.length)+' entries are in this backup','此备份中有 '+fa(docs.length)+' 条记录'):L('فقط تنظیمات در این پشتیبان هست','This backup holds only settings','此备份只含设置'))+esc(when)+ln(pl.add,L('مورد در دفتر نیست و اضافه می‌شود','are not in the ledger and will be added','条将新增'))+ln(pl.same,L('مورد همین حالا یکسان است','are already the same','条相同'))+ln(pl.diff,L('مورد با دفتر فرق دارد','differ from the ledger','条与账本不同'))+ln(pl.kept,L('مورد دست نمی‌خورد، چون در دفتر دریافت یا وضعیت تازه‌تری دارد','stay as they are, because the ledger has newer payments','条保持不变，因账本中有更新的收付'))+ln(bad,L('مورد مبلغ یا تاریخ نادرست دارد و کنار گذاشته می‌شود','have an invalid amount or date and are skipped','条金额或日期无效，已跳过'))+(pl.diff?`<label class="f">${L('موردهای متفاوت','Entries that differ','不同的记录')}<select id="b-mode"><option value="old">${L('نسخهٔ پشتیبان جایگزین شود','Use the backup copy','用备份版本替换')}</option><option value="now">${L('نسخهٔ فعلی بماند','Keep the current one','保留当前版本')}</option></select></label>`:'');
+    btn.disabled=false;btn.textContent=btn.dataset.label=docs.length?L('بازیابی','Restore','恢复'):L('بازیابی تنظیمات','Restore settings','恢复设置')}
+  catch(e){if(cur!==sheet)return;info.hidden=false;info.textContent=e&&e.bad?L('هیچ مورد درستی در این فایل نیست: مبلغ یا تاریخ '+fa(e.bad)+' مورد نادرست است.','No valid entry in this file: '+fa(e.bad)+' have an invalid amount or date.','文件中没有有效记录：'+fa(e.bad)+' 条金额或日期无效。'):L('این فایل، پشتیبان این دفتر نیست یا خراب است.','This file is not a backup of this ledger, or it is damaged.','此文件不是本账本的备份，或已损坏。')}}
 function makeIcs(){const list=derive(S.data).checks.filter(c=>c.status==='pending'&&c.due);if(!list.length)return '';
   const z=t=>String(t||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n'),d8=t=>t.replace(/-/g,''),now=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
   const fold=l=>{const o=[];while(l.length>36){o.push(l.slice(0,36));l=' '+l.slice(36)}o.push(l);return o.join('\r\n')};
@@ -1601,7 +1648,7 @@ function micToggle(){if(!S.dict)return;
 function cleanRows(arr,forceSrc,text){let ins=0;const rows=[];
   (Array.isArray(arr)?arr:[]).slice(0,40).forEach(o=>{if(!o||typeof o!=='object')return;const amt=Math.round(+o.amount_toman||0);if(!(amt>0))return;
     if(o.kind==='in'){ins++;return}const src=forceSrc||(o.from==='sms'?'sms':'voice');
-    rows.push({title:String(o.title||L('خرج','Expense','支出')).slice(0,80),amount:amt,cat:CATS.includes(o.category)?o.category:'متفرقه',date:aiDate(o.date),source:src,note:src==='voice'&&text&&text.length<=200?text:''})});
+    rows.push({title:String(o.title||L('خرج','Expense','支出')).slice(0,80),amount:amt,cat:CATS.includes(o.category)?o.category:'متفرقه',date:aiDate(o.date),vague:aiBadDate(o.date),source:src,note:src==='voice'&&text&&text.length<=200?text:''})});
   return {rows,ins}}
 /* turn the non-expense things the AI understood into prefilled forms, opened one after another */
 function toQueue(arr){const out=[],all=derive(S.data),str=(v,n)=>typeof v==='string'?v.slice(0,n||80):'',agentOf=o=>{const name=str(o.agent,60);if(!name)return {};const a=findByName(S.data.agents,name);
@@ -1636,7 +1683,7 @@ Reply with ONLY a JSON array of entries. Use exactly these shapes:
 - {"type":"money_received","customer":string or null,"amount_toman":number,"date":D}
 - {"type":"purchase_payment","amount":number,"currency":"CNY", "IRT", "AED" or "USD","purchase": a title from PURCHASE_TITLES or null,"payee":string or null,"date":D}
 D is a date as "YYYY-MM-DD", or null when not stated: a Jalali (Shamsi) date for Persian text and SMS, a Gregorian date when the note gives one. Today is Jalali ${j[0]}-${pad(j[1])}-${pad(j[2])} (Gregorian ${todayISO()}); a two-digit Jalali year like 05 means 1405.
-Rules: bank SMS amounts are in Rial unless the text says تومان, so divide by 10 for toman. Spoken or typed notes are in toman unless they say Rial / ریال; cheque amounts spoken in a note are toman too. Never use an account balance (مانده / موجودی) as an amount. In SMS, برداشت, خرید, انتقال and پرداخت are "out" and واریز is "in". "فروختم" / "sold" / "卖了" means a sale, "خریدم" / "bought" / "买了" / "进货" from China or in yuan means a purchase (in a Chinese note 万 is 10,000 and 亿 is 100,000,000; 元 / 块 / 人民币 is yuan, and an amount with no currency word is toman), money given to an agent (ایجنت) as their share or commission is an agent_payment, money paid to the seller or to an exchanger for the goods of a purchase (any payment in yuan, or one said to be for a named purchase) is a purchase_payment with the amount in its own currency, cargo or freight paid in yuan, dollars or dirhams is also a purchase_payment, money that a customer paid the user for an earlier sale ("از ... گرفتم", "received from") is money_received and never an expense, everything else that was paid is an expense. For a sale, a total price must be divided by qty to get unit_price_toman. When the note clearly means a company, agent or product from KNOWN, use that exact name or key. Use null for anything not stated; do not guess. If nothing fits return [].
+Rules: bank SMS amounts are in Rial unless the text says تومان, so divide by 10 for toman. Spoken or typed notes are in toman unless they say Rial / ریال; cheque amounts spoken in a note are toman too. Skip anything that was NOT paid or NOT received (نکردم, ندادم, نگرفتم, نشده), that is only owed (بدهکارم, طلب دارم), or that is still to come (فردا, باید). Never use an account balance (مانده / موجودی) as an amount. In SMS, برداشت, خرید, انتقال and پرداخت are "out" and واریز is "in". "فروختم" / "sold" / "卖了" means a sale, "خریدم" / "bought" / "买了" / "进货" from China or in yuan means a purchase (in a Chinese note 万 is 10,000 and 亿 is 100,000,000; 元 / 块 / 人民币 is yuan, and an amount with no currency word is toman), money given to an agent (ایجنت) as their share or commission is an agent_payment, money paid to the seller or to an exchanger for the goods of a purchase (any payment in yuan, or one said to be for a named purchase) is a purchase_payment with the amount in its own currency, cargo or freight paid in yuan, dollars or dirhams is also a purchase_payment, money that a customer paid the user for an earlier sale ("از ... گرفتم", "received from") is money_received and never an expense, everything else that was paid is an expense. For a sale, a total price must be divided by qty to get unit_price_toman. When the note clearly means a company, agent or product from KNOWN, use that exact name or key. Use null for anything not stated; do not guess. If nothing fits return [].
 KNOWN = ${JSON.stringify(known).replace(/</g,'\\u003c')}
 Input text:
 <<<
@@ -1651,9 +1698,10 @@ async function parseQuick(auto){S.auto=false;const text=$('#q-text').value.trim(
   if(!text&&!img)return toast(L('اول چیزی بگو، بنویس یا عکس پیامک را انتخاب کن.','Say or type something first, or pick an SMS screenshot.','请先说或输入内容，或选择一张短信截图。'));
   if(S.listening&&S.dict){toast(L('اول ضبط صدا را پایان بده و متن نهایی را بررسی کن.','Stop dictation and review the final transcript first.','请先结束听写并核对最终文本。'));return}
   btn.disabled=true;btn.textContent=L('در حال خواندن…','Reading…','正在读取…');let res=null,more=[],usedAI=false;
+  const hl=[],hw={},ln0=ui.lang==='fa'||/[آ-ی]/.test(text)?text.split('\n').filter(l=>{const w=l.trim()&&holdWhy(l);if(w){hl.push(l.trim());hw[w==='bal'?'amount':w]=1}return !w}):text.split('\n'),sms0=/(?:برداشت|واریز|مبلغ|مانده|موجودی)[^\n]*\d/.test(text)&&/\n/.test(text),aiText=sms0?text:ln0.join('\n').trim();if(sms0)hl.length=0;
   try{
-    if(S.ai){try{const out=await S.ai.json(aiPrompt(text,img),img?{images:[img]}:{});const arr=Array.isArray(out)?out:[];
-        res=cleanRows(arr.filter(o=>o&&(!o.type||o.type==='expense')),img&&!text?'shot':null,text);more=toQueue(arr);usedAI=true}
+    if(S.ai&&(img||aiText)){try{const out=await S.ai.json(aiPrompt(aiText,img),img?{images:[img]}:{});const arr=Array.isArray(out)?out:[];
+        res=cleanRows(arr.filter(o=>o&&(!o.type||o.type==='expense')),img&&!text?'shot':null,aiText);if(hl.length){res.left=hl;res.why=hw}more=toQueue(arr);usedAI=true}
       catch(e){if(e&&['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(e.code)){S.ai=null;S.canImg=false;const w=$('#q-imgWrap');if(w)w.hidden=true}
         else if(e&&e.code==='rate_limited')toast(L('سقف استفاده از Claude پر شده؛ فعلاً با روش ساده می‌خوانم.','The Claude usage limit is reached; reading the simple way for now.','已达到 Claude 使用上限；暂时用简易方式读取。'))}}
     if(!cur||cur.kind!=='quick')return;
@@ -1697,7 +1745,7 @@ function closeSaved(sheet){if(cur!==sheet)return false;closeSheet(true,true);ret
 function showField(el){if(!el)return;const d=el.closest('details');if(d)d.open=true;el.scrollIntoView({block:'center'});try{el.focus()}catch(e){}}
 /* the same sum on the same day under the same name is already in the book */
 function sameRow(col,o){const nm=x=>norm(col==='expenses'?x.title||'':col==='payments'?(x.payee||'')+(x.cur||'T')+(x.shipId||''):x.agentId||''),bank=['sms','shot'].includes(o.source);return S.data[col].find(x=>Math.abs((+x.amount||0)-o.amount)<.5&&x.date===o.date&&(nm(x)===nm(o)&&(col!=='payments'||!x.ref||!o.ref||x.ref===o.ref)||bank&&x.source===o.source&&x.note===o.note))}
-async function save(){if(!cur||cur.saving)return;const sheet=cur,sid=cur.id,btn=$('#saveBtn'),twice=n=>{if(sheet.twinOk)return true;sheet.twinOk=true;toast(L(n+' قبلاً ثبت شده. اگر تکراری نیست دوباره ذخیره را بزن.',n+' is already recorded. If it is not a repeat, press save again.',n+' 已有记录。若不是重复，请再点保存。'));return false},
+async function save(){if(!cur||cur.saving)return;if([...document.querySelectorAll('#sheetBody .num')].some(i=>toNum(i.value)<0))return toast(L('مبلغ یا تعداد منفی پذیرفته نیست.','A negative amount or quantity is not accepted.','不接受负数金额或数量。'));const sheet=cur,sid=cur.id,btn=$('#saveBtn'),twice=n=>{if(sheet.twinOk)return true;sheet.twinOk=true;toast(L(n+' قبلاً ثبت شده. اگر تکراری نیست دوباره ذخیره را بزن.',n+' is already recorded. If it is not a repeat, press save again.',n+' 已有记录。若不是重复，请再点保存。'));return false},
     ahead=d=>{if(d<=todayISO()||sheet.futOk)return true;sheet.futOk=true;toast(L('تاریخ در آینده است و هنوز پولی جابه‌جا نشده. درستش کن؛ اگر عمداً است دوباره بزن.','The date is in the future, so no money has moved yet. Correct it, or press save again if it is intended.','日期在未来，尚未发生收付。请更正；若确定请再点保存。'));return false},busy=t=>{if(cur===sheet)btn.textContent=t},label=btn.dataset.label||L('ذخیره','Save','保存');
   sheet.saving=true;try{
     if(cur.kind==='ship'){const s=readShip();s.items=s.items.filter(i=>i.name||i.qty||i.cny);s.extras=s.extras.filter(e=>e.title||e.amount);
@@ -1745,11 +1793,11 @@ async function save(){if(!cur||cur.saving)return;const sheet=cur,sid=cur.id,btn=
       btn.disabled=true;await put('sales',x.id,{...x,cash:(+x.cash||0)+a,cashLog:[...(Array.isArray(x.cashLog)?x.cashLog:[]),{date:cd,amount:a}]});if(queue.length){closeSaved(sheet);nextQueued();return}}
     else if(cur.kind==='period'){const a=readDate('f-from'),b=readDate('f-to');ui.from=a<b?a:b;ui.to=a<b?b:a;ui.period='c';closeSaved(sheet);render();return}
     else if(cur.kind==='set'){btn.disabled=true;await saveSet(readSetForm(),true);closeSaved(sheet);render();toast(L('تنظیمات ذخیره شد.','Settings saved.','设置已保存。'));return}
-    else if(cur.kind==='restore'){const r=sheet.restore;if(!r)return toast(L('اول فایل پشتیبان را انتخاب کن.','Choose the backup file first.','请先选择备份文件。'));btn.disabled=true;let n=0;await window.SHELL.restorePhotos(r.photos);
+    else if(cur.kind==='restore'){const r=sheet.restore;if(!r)return toast(L('اول فایل پشتیبان را انتخاب کن.','Choose the backup file first.','请先选择备份文件。'));btn.disabled=true;let n=0;await window.SHELL.restorePhotos(r.photos);const pl=planRestore(r.docs.filter(([c,d])=>!badRow(c,d)),$('#b-mode')?$('#b-mode').value:'old');r.docs=pl.write;const back=[];
       if(!S.db){const by={};r.docs.forEach(([c,d])=>(by[c]=by[c]||[]).push(d));for(const c in by){const m=new Map(S.data[c].map(x=>[x.id,x]));by[c].forEach(d=>m.set(d.id,d));saveLocal(c,[...m.values()])}n=r.docs.length}
-      else for(const [c,d] of r.docs){if(n%10===0)busy(L('بازیابی '+fa(n+1)+' از '+fa(r.docs.length)+'…','Restoring '+fa(n+1)+' of '+fa(r.docs.length)+'…','正在恢复 '+fa(n+1)+' / '+fa(r.docs.length)+'…'));await put(c,d.id,d);n++}
-      if(r.settings&&!S.set.biz){try{await saveSet(r.settings,true)}catch(e){}}
-      closeSaved(sheet);render();toast(L(fa(n)+' مورد برگشت.',fa(n)+' entries restored.',fa(n)+' 条记录已恢复。'));return}
+      else for(const [c,d] of r.docs){if(n%10===0)busy(L('بازیابی '+fa(n+1)+' از '+fa(r.docs.length)+'…','Restoring '+fa(n+1)+' of '+fa(r.docs.length)+'…','正在恢复 '+fa(n+1)+' / '+fa(r.docs.length)+'…'));const was=S.data[c].find(x=>x.id===d.id);try{await put(c,d.id,d)}catch(e){for(const f of back)try{await f()}catch(x){}throw e}back.unshift(()=>was?put(c,d.id,was):del(c,d.id));n++}
+      if(r.settings&&(r.only||!S.set.biz)){try{await saveSet(r.settings,true)}catch(e){if(r.only)throw e}}
+      closeSaved(sheet);render();toast(L(fa(n)+' مورد برگشت.',fa(n)+' entries restored.',fa(n)+' 条记录已恢复。')+(pl.kept?' '+L(fa(pl.kept)+' مورد به خاطر دریافت یا وضعیت تازه‌تر دست نخورد.',fa(pl.kept)+' kept because the ledger is newer.',fa(pl.kept)+' 条因账本更新保持不变。'):''));return}
     else if(cur.kind==='askst'){closeSaved(sheet);return setStatus(sheet.chk,sheet.st)}
     else if(['menu','search','cust'].includes(cur.kind))return;
     else if(cur.kind==='quick'){const rows=readQuick(true).rows,rest=$('#q-text').value.trim();if(!rows.length)return toast(L('اول «بخوان و آماده کن» را بزن تا خرج‌ها آماده شوند.','Press "Read and prepare" first.','请先点“读取并整理”。'));
@@ -1758,9 +1806,10 @@ async function save(){if(!cur||cur.saving)return;const sheet=cur,sid=cur.id,btn=
       if(fut)return go(fut,L('تاریخ این مورد در آینده است و هنوز خرج نیست. تاریخ را درست کن یا ثبتش نکن.','This date is in the future, so it is not an expense yet. Correct the date or skip it.','此日期在未来，还不是支出。请更正日期或跳过。'));
       if(rest&&rest!==sheet.left)return toast(L('متن داخل کادر هنوز خوانده نشده؛ «بخوان و آماده کن» را بزن یا پاکش کن.','The text in the box has not been read yet; press "Read and prepare" or clear it.','框中的文字尚未读取；请点“读取并整理”或清空。'));
       if(vg&&!sheet.vagueOk){sheet.vagueOk=true;return go(vg,L('روز دقیق این مورد معلوم نبود و امروز گذاشته شده. تاریخ را درست کن؛ اگر همین درست است دوباره ثبت بزن.','The exact day was not clear, so today is filled in. Correct the date, or press save again if it is right.','具体日期不明确，暂填今天。请更正日期；如无误请再点保存。'))}
+      const inB=rows.find((v,i)=>rows.some((o,k)=>k<i&&o.amount===v.amount&&o.date===v.date&&norm(o.title)===norm(v.title)));if(inB&&!sheet.sameOk){sheet.sameOk=true;return go(inB,L('«'+inB.title+'» دو بار با یک مبلغ آمده. اگر واقعاً دو تاست دوباره ثبت بزن؛ وگرنه یکی را بردار.','"'+inB.title+'" appears twice with the same amount. Press save again if they are really two; otherwise skip one.','“'+inB.title+'”出现两次且金额相同。若确为两笔请再点保存，否则跳过一笔。'))}
       const tw=rows.find(r=>sameRow('expenses',r));if(tw&&!sheet.twinOk){tw.el.scrollIntoView({block:'center'});twice('«'+tw.title+'»');return}
       btn.disabled=true;if(rest&&queue.length&&!queue.some(q=>q.kind==='text'))queue.push({kind:'text',text:rest});for(const r of rows){const el=r.el;delete r.el;delete r.vague;if(!r.title)r.title=L('خرج','Expense','支出');r.companyId=defCo();await put('expenses',el.dataset.eid=el.dataset.eid||newId('expenses'),r);el.remove()}
-      if(rest&&cur===sheet&&!queue.length){sheet.vagueOk=sheet.twinOk=false;paintQuick();toast(L(fa(rows.length)+' خرج ثبت شد. متنی که در کادر مانده ثبت نشده.',fa(rows.length)+' saved. The text left in the box is not saved.',fa(rows.length)+' 笔已保存。框中剩余的文字尚未保存。'));return}
+      if(rest&&cur===sheet&&!queue.length){sheet.vagueOk=sheet.twinOk=sheet.sameOk=false;paintQuick();toast(L(fa(rows.length)+' خرج ثبت شد. متنی که در کادر مانده ثبت نشده.',fa(rows.length)+' saved. The text left in the box is not saved.',fa(rows.length)+' 笔已保存。框中剩余的文字尚未保存。'));return}
       if(!closeSaved(sheet)||!nextQueued())toast(L(fa(rows.length)+' خرج ثبت شد.',fa(rows.length)+(rows.length>1?' expenses saved.':' expense saved.'),fa(rows.length)+(rows.length>1?' 笔支出已保存。':' 笔支出已保存。')));return}
     else{const c=readCheck();if(!c.amount)return toast(L('مبلغ چک را وارد کن.','Enter the cheque amount.','请输入支票金额。'));btn.disabled=true;
       if(c.dir==='out'){const sh=S.data.shipments.find(x=>x.id===c.shipId);if(sh)c.companyId=sh.companyId||''}

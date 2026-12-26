@@ -3,11 +3,15 @@
 window.SHELL.makeVoice=function(box){
 "use strict";
 if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.WebAssembly||!window.Worker||!window.caches)return null;
-const M=window.SHELL.voice,CACHE='voice-'+window.SHELL.id+'-'+M.v,URL0=M.dir,MB=Math.round(M.size/1e6),faN=n=>Number(n).toLocaleString('fa-IR');
+const M=window.SHELL.voice,CACHE='voice-'+M.v,OWN='voice-'+window.SHELL.id+'-'+M.v,URL0=M.dir,MB=Math.round(M.size/1e6),faN=n=>Number(n).toLocaleString('fa-IR');
 const h={p:[],f:[],s:[]},emit=(k,e)=>h[k].forEach(f=>f(e)),on=k=>f=>{h[k].push(f);return()=>{h[k]=h[k].filter(x=>x!==f)}};
-let worker=null,ready=null,idle=0,have=null,ses=null;
-const cacheHas=async()=>!!(await (await caches.open(CACHE)).match('model'));
-cacheHas().then(v=>{have=v;if(v)caches.keys().then(ks=>ks.filter(k=>k.startsWith('voice-'+window.SHELL.id+'-')&&k!==CACHE).forEach(k=>caches.delete(k)))}).catch(()=>{have=false});
+let bad=0,worker=null,ready=null,idle=0,have=null,ses=null;
+/* the three apps share one copy; the copy an earlier version kept for this app alone is moved there, and removed only once the shared one is complete */
+const find=async()=>{for(const n of [CACHE,OWN,CACHE]){if(!await caches.has(n))continue;const r=await (await caches.open(n)).match('model');if(r){const b=await r.blob();if(b.size===M.size)return b;await (await caches.open(n)).delete('model')}}return null};
+async function share(){if(!await caches.has(OWN))return;const a=await caches.open(OWN),b=await caches.open(CACHE);
+  if(!await b.match('model'))for(const q of await a.keys()){const r=await a.match(q);if(r&&!await b.match(q))await b.put(q,r)}
+  const m=await a.match('model'),t=await b.match('model');if(m&&(!t||(await t.blob()).size!==M.size))return;await caches.delete(OWN)}
+share().catch(()=>{}).then(find).then(b=>{have=!!b;return caches.keys()}).then(ks=>ks.filter(k=>k.startsWith('voice-'+window.SHELL.id+'-')&&k!==OWN).forEach(k=>caches.delete(k))).catch(()=>{if(have===null)have=false});
 
 /* ---------- the one-time download, in parts so a cut line loses little ---------- */
 async function fetchModel(progress,sig){const c=await caches.open(CACHE);let done=0;const parts=[];
@@ -33,12 +37,12 @@ function offer(){const sig={};let busy=false;
 
 /* ---------- the recogniser ---------- */
 function drop(){clearTimeout(idle);if(worker)worker.terminate();worker=null;ready=null}
-function load(){clearTimeout(idle);if(ready)return ready;return ready=(async()=>{const r=await (await caches.open(CACHE)).match('model');if(!r){have=false;throw {code:'nomodel'}}
-    const u=URL.createObjectURL(await r.blob());
+function load(){clearTimeout(idle);if(ready)return ready;return ready=(async()=>{const b=await find();if(!b){have=false;throw {code:'nomodel'}}
+    const u=URL.createObjectURL(b);
     try{await new Promise((res,rej)=>{const t=setTimeout(()=>rej(new Error('slow')),90000);worker=new Worker('vosk.worker.js',{type:'module'});worker.onerror=e=>{clearTimeout(t);rej(new Error(e.message||'worker'))};
-      worker.onmessage=({data:m})=>{if(!m)return;if(m.event==='load'){clearTimeout(t);res()}else if(m.event==='error'&&!m.recognizerId){clearTimeout(t);rej(new Error(m.error))}else if(ses)ses.heard(m)};
+      worker.onmessage=({data:m})=>{if(!m)return;if(m.event==='load'){clearTimeout(t);bad=0;res()}else if(m.event==='error'&&!m.recognizerId){clearTimeout(t);rej({code:'broken'})}else if(ses)ses.heard(m)};
       worker.postMessage({action:'set',key:'logLevel',value:-1});worker.postMessage({action:'load',wasmUrl:new URL('vosk.wasm',location.href).href,modelUrl:u})})}
-    finally{URL.revokeObjectURL(u)}})().catch(e=>{drop();throw e})}
+    finally{URL.revokeObjectURL(u)}})().catch(async e=>{drop();if(e&&e.code==='broken'&&++bad>1){bad=0;for(const n of [CACHE,OWN])if(await caches.has(n))await (await caches.open(n)).delete('model');have=false;throw {code:'nomodel'}}throw e})}
 /* what the model writes, in the spelling the app reads amounts in */
 const NUM='یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده|بیست|سی|چهل|پنجاه|شصت|هفتاد|هشتاد|نود|صد|دویست|سیصد|چهارصد|پانصد|ششصد|هفتصد|هشتصد|نهصد|نیم',BIG='هزار|میلیون|میلیارد';
 const ISNUM=new RegExp(`^(${NUM}|یه|یکصد)$|${BIG}`);
@@ -62,13 +66,15 @@ async function record(){const s={id:'r'+Date.now(),q:[],live:false,sent:0,back:0
     s.back++;if(m.event==='result'&&m.result){say(m.result);/* every piece of sound gets one answer; the one after them is the last */if(s.asked&&s.back>s.sent)end('stopped')}
     else if(m.event==='partialresult'&&!s.closing){const t=tidy(m.result.partial||'');if(t){s.last=Date.now();emit('p',{text:t})}}};
   const finish=()=>{if(s.live){if(!s.asked){s.asked=true;worker.postMessage({action:'retrieveFinalResult',recognizerId:s.id})}}};
-  s.stop=()=>{if(s.over)return Promise.resolve();const w=new Promise(r=>s.waiters.push(r));if(!s.closing){s.closing=true;hush();emit('p',{text:s.live?'':'دارم به متن تبدیل می‌کنم…'});finish();s.guard=setTimeout(()=>end('upstream_error'),60000)}return w};
+  const close=()=>{if(s.over||s.closing)return;s.closing=true;hush();emit('p',{text:s.live?'':'دارم به متن تبدیل می‌کنم…'});finish();s.guard=setTimeout(()=>end('upstream_error'),60000)};
+  s.stop=()=>{if(s.over)return Promise.resolve();const w=new Promise(r=>s.waiters.push(r));if(!s.leaving){s.leaving=true;if(s.node&&s.node.port){s.flushed=close;s.node.port.postMessage('flush');setTimeout(close,300)}else close()}return w};
+  const gone=()=>{if(!s.over&&!s.closing)return;end('stopped');hush();throw {code:'stopped'}};
   try{const AC=window.AudioContext||window.webkitAudioContext;s.ac=new AC();s.ac.resume().catch(()=>{});
-    s.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,noiseSuppression:true,autoGainControl:true}});if(s.over||s.closing){end('stopped');throw {code:'stopped'}}
+    s.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,noiseSuppression:true,autoGainControl:true}});gone();
     s.rate=s.ac.sampleRate;s.src=s.ac.createMediaStreamSource(s.stream);
-    try{await s.ac.audioWorklet.addModule('rec.js');s.node=new AudioWorkletNode(s.ac,'rec',{numberOfOutputs:1,channelCount:1,channelCountMode:'explicit'});s.node.port.onmessage=e=>push(e.data)}
-    catch(e){s.node=s.ac.createScriptProcessor(4096,1,1);s.node.onaudioprocess=e=>push(new Float32Array(e.inputBuffer.getChannelData(0)))}
-    s.src.connect(s.node);s.node.connect(s.ac.destination);if(s.ac.state!=='running')await s.ac.resume()}
+    try{await s.ac.audioWorklet.addModule('rec.js');gone();s.node=new AudioWorkletNode(s.ac,'rec',{numberOfOutputs:1,channelCount:1,channelCountMode:'explicit'});s.node.port.onmessage=e=>e.data==='end'?s.flushed&&s.flushed():push(e.data)}
+    catch(e){if(e&&e.code==='stopped')throw e;s.node=s.ac.createScriptProcessor(4096,1,1);s.node.onaudioprocess=e=>push(new Float32Array(e.inputBuffer.getChannelData(0)))}
+    s.src.connect(s.node);s.node.connect(s.ac.destination);if(s.ac.state!=='running')await s.ac.resume();if(s.over){hush();throw {code:'stopped'}}}
   catch(e){if(e&&e.code==='stopped')throw e;const no=e&&(e.name==='NotAllowedError'||e.name==='SecurityError');end(no?'dismissed':'upstream_error');if(no)denied();throw {code:no?'dismissed':'upstream_error'}}
   s.last=Date.now();state('listening');if(!worker||!s.live)emit('p',{text:''});
   /* nothing understood for a while, or far too long: stop by itself */
