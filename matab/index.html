@@ -720,7 +720,7 @@ const isNumTok=t=>/^\d+(\.\d+)?$/.test(t)||t in W1||(t in WM&&WM[t]>1)||t==='ن�
 /* what this title was filed under last time wins over the word list */
 const catFor=(title,line,kind)=>{const h=M&&M.learn[kind+'|'+norm(title)];return h&&catsFor(kind).includes(h.cat)?h.cat:catGuess(line,kind)};
 /* one spelling for digits, letters and spaces before anything is read: "۲۵۰هزار", "دو ميليون", "۱،۲۰۰،۰۰۰" and "۱/۵ میلیون" all become plain */
-const nz=t=>latin(t).replace(/(^|\s)([-−+])\s*(?=\d)/g,'$1$2 ').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,m=>m==='\u200c'?' ':'').replace(/(\d)[،,](?=\d{3}(?!\d))/g,'$1').replace(/(^|[^\d.\/])(\d{1,3}(?:([\/.])\d{3})(?:\3\d{3})*)(?![\d.\/])(?!\s*(?:هزار|می?لیون|می?لیارد))/g,(m,p,n)=>p+n.replace(/[\/.]/g,'')).replace(/(^|[^\d\/])(\d{1,3})\/(\d{1,2})(?=\s*(?:هزار|می?لیون|می?لیارد))/g,'$1$2.$3').replace(/(هزار|لیون|لیارد)(?=تومن|تومان|ریال)/g,'$1 ').replace(/(\d)(?=[آ-ی])/g,'$1 ').replace(/([آ-ی])(?=\d)/g,'$1 ');
+const nz=t=>latin(t).replace(/(^|\s)(سه|چهار|چار|پان|پون|شش|شیش|هفت|هشت|نه)[ \u200c]صد(?=\s|$)/g,(m,a,b)=>a+({'سه':'سی','چار':'چهار','پون':'پان','شیش':'شش'}[b]||b)+'صد').replace(/(^|\s)([-−+])\s*(?=\d)/g,'$1$2 ').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,m=>m==='\u200c'?' ':'').replace(/(\d)[،,](?=\d{3}(?!\d))/g,'$1').replace(/(^|[^\d.\/])(\d{1,3}(?:([\/.])\d{3})(?:\3\d{3})*)(?![\d.\/])(?!\s*(?:هزار|می?لیون|می?لیارد))/g,(m,p,n)=>p+n.replace(/[\/.]/g,'')).replace(/(^|[^\d\/])(\d{1,3})\/(\d{1,2})(?=\s*(?:هزار|می?لیون|می?لیارد))/g,'$1$2.$3').replace(/(هزار|لیون|لیارد)(?=تومن|تومان|ریال)/g,'$1 ').replace(/(\d)(?=[آ-ی])/g,'$1 ').replace(/([آ-ی])(?=\d)/g,'$1 ');
 const UNIT_AFTER=/^(تا|تایی|عدد|عددی|کیلو|کیلویی|گرم|گرمی|لیتر|لیتری|بسته|جعبه|نفر|نفره|ماهه|متر|متری|سی|درصد|٪|%|روز|روزه|ساعت|ساعته|ماه|هفته|شب|بار|سال|ساله|اینچ|واحد|قسط|قطعه|دست|جفت|دقیقه)$/,LABEL_BEFORE=/^(سایز|شماره|پلاک|کد|واحد|طبقه|ساعت|نمره)$/;
 /* "قسط ۳" and a phone number are labels, "قسط ۵۰۰" and "تلفن ۱۵۰" are amounts */
 const isLabel=(w,v)=>LABEL_BEFORE.test(w||'')||(w==='قسط'&&v<37)||(w==='تلفن'&&v>=1e7);
@@ -770,7 +770,7 @@ function readText(text,forceSpace){const out=[],left=[],today=todayISO();
       splitParts(markDates(whole)).forEach(piece=>{const dm=piece.match(/§([\d-]+)§/);if(dm&&!bill){date=dm[1];dated=true}const line=piece.replace(/§[\d-]+§/g,' ').replace(/\s+/g,' ').trim(),a=spokenAmount(line);if(!a)return;const toman=/ریال/.test(line)?a.value/10:a.value;
         const monthly=/ماهیانه|ماهانه|هر ماه|هرماه/.test(line),kind=kindOf(line),unsure=kindOf.unsure,space=forceSpace||guessSpace(line);
         const title=(bill?a.rest.replace(/مشترک گرامی|مهلت پرداخت|(^|\s)(?:مبلغ|شما)(?=\s|$)/g,' '):a.rest).replace(/(^|\s)[-−+](?=\s|$)/g,' ').replace(/(^|\s)(?:تومان|تومن|ریال|ماهیانه|ماهانه|هر ماه|هرماه|خرج کردم|پرداخت کردم|پرداخت کرد|واریز کردم|واریز کرد|هزینه کردم|هزینه شد|خرج شد|خرج|گرفتم|خریدم|کردم|دادم|شد)(?=\s|$)/g,' ').replace(/[،,]\s*$/,'').replace(/^\s*[،,]/,'').replace(/\s+/g,' ').trim().replace(/^(?:برای|بابت|واسه|از)\s+/,'').replace(/\s+(?:برای|بابت|واسه)$/,'').trim();
-        const tt=title.replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])||(kind==='in'?'دریافتی':'خرج');out.push({title:tt,amount:Math.round(toman),kind,date,dated,space,cat:catFor(tt,line,kind),source:'voice',monthly,doubt:a.doubt||unsure||bill,note:''})});if(out.length===n0)left.push(whole)})});
+        const tt=title.replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])||(kind==='in'?'دریافتی':'خرج');out.push({title:tt,amount:Math.round(toman),kind,date,dated,space,cat:catFor(tt,line,kind),source:'voice',monthly,doubt:a.doubt||unsure||bill,vague:!dated&&VAGUE.test(norm(line)),note:''})});if(out.length===n0)left.push(whole)})});
   return {rows:out,left}}
 function parseZh(text,forceSpace){const out=[],today=todayISO(),ty=+today.slice(0,4),iso=(y,m,d)=>y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
   String(text||'').split(/[\n；;，、。]|,(?!\d)/).map(x=>x.trim()).filter(Boolean).forEach(p=>{let q=latin(p).replace(/(\d),(?=\d{3}(?!\d))/g,'$1'),date='';
@@ -805,14 +805,15 @@ function markDates(line){const td=todayISO(),mk=(p,d)=>p+'§'+d+'§',num=w=>/^\d
     .replace(new RegExp(A+'(\\S+)\\s+(?:ماه\\s+)?('+JM.join('|')+')(?:\\s+ماه)?(?:\\s+(1[34]\\d\\d))?'+B,'g'),(m,p,w,mo,y)=>{const d=num(w),k=JM.indexOf(mo)+1;return d>=1&&d<=31?mk(p,y?jToIso(+y,k,d):nearYear(k,d)):m})
     .replace(new RegExp(A+'(\\S+)\\s+روز\\s+(?:پیش|قبل)'+B,'g'),(m,p,w)=>{const d=num(w);return d?mk(p,addDays(td,-d)):m})
     .replace(new RegExp(A+'هفته\\s+(?:پیش|قبل|گذشته)'+B,'g'),(m,p)=>mk(p,addDays(td,-7)))
-    .replace(new RegExp(A+'(پریروز|پریشب|دیروز|دیشب|امروز|امشب)'+B,'g'),(m,p,w)=>mk(p,addDays(td,w[0]==='پ'?-2:w[0]==='د'?-1:0)))
+    .replace(new RegExp(A+'(پس ?فردا|فردا)'+B,'g'),(m,p,w)=>PASTV.test(norm(line))?m:mk(p,addDays(td,w.startsWith('پس')?2:1)))
+    .replace(new RegExp(A+'(پرریروز|پریروز|پریشب|دیروز|دیشب|امروز|امشب)'+B,'g'),(m,p,w)=>mk(p,addDays(td,w==='پرریروز'?-3:w[0]==='پ'?-2:w[0]==='د'?-1:0)))
     .replace(new RegExp(A+'(یک ?شنبه|دو ?شنبه|سه ?شنبه|چهار ?شنبه|پنج ?شنبه|جمعه|شنبه)(?:\\s+(?:پیش|قبل|گذشته))?'+B,'g'),(m,p,w)=>/پیش|قبل|گذشته/.test(m)?mk(p,addDays(td,-(((wdOf(td)-WDN[w]+7)%7)||7))):mk(p,addDays(td,-((wdOf(td)-WDN[w]+7)%7))))}
 /* bank messages. One spelling first; a label alone on its line is joined to the number under it */
 const smsText=t=>latin(t).replace(/\r/g,'').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/−/g,'-').replace(/(^|\n)([ \t*]*(?:مانده|موجودی|خرید|برداشت|واریز|انتقال|مبلغ|حساب|کارت|پرداخت)[ \t:]*)\n(?=[ \t]*[-+]?\d)/g,'$1$2 ');
 /* account and card numbers, balances, fees, dates and times are cleared away before looking for the amount */
 const smsClean=s=>s.replace(/(?:مانده|موجودی|کارمزد)[^\d\n]{0,20}[-+]?[\d,]+/g,' ').replace(/(?:\d{2,4}\/\d{1,2}\/\d{1,2}|\d{1,2}\/\d{1,2}|\d{4})[-_ ]+\d{1,2}:\d{2}(?::\d{2})?/g,' ').replace(/(^|[^\d,])\d+(?:[.\-]\d{3,})+(?:[.\-]\d+)*(?![\d,])/g,'$1 ').replace(/(^|[^\d,])\d{11,}(?![\d,])/g,'$1 ').replace(/(?:حساب|کارت|سپرده|شماره|کد|پیگیری|مرجع|ارجاع|ترمینال|پایانه|انتهای|رمز)[^\d\n]{0,14}[\d*.\-]+(?![\d*.,\-])(?!\s*(?:ریال|تومان|تومن))/g,m=>m.replace(/[\d*.\-]+$/,' ')).replace(/\d{2,4}[\/\-.]\d{1,2}[\/\-.]\d{1,2}/g,' ').replace(/\d{1,2}:\d{2}(?::\d{2})?/g,' ').replace(/(^|[^\d\/])\d{2}\/\d{2}(?![\d\/])/g,'$1 ');
 function smsAmount(s){const c=smsClean(s),m=c.match(/مبلغ[^\d\n]{0,14}([\d,]{4,})/)||c.match(/(?:برداشت|خرید|انتقال|پرداخت|واریز)[^\d\n]{0,30}([\d,]{4,})/)||c.match(/([\d,]{4,})\s*[-+](?!\d)/)||c.match(/[-+]\s*([\d,]{4,})/)||c.match(/([\d,]{4,})\s*(?:ریال|تومان|تومن)/);
-  if(m)return toNum(m[1]);const a=[...c.matchAll(/\d[\d,]{3,}/g)].map(x=>toNum(x[0]));return a.length?Math.max(...a):0}
+  if(m)return toNum(m[1]);const a=[...c.matchAll(/\d[\d,]{3,}/g)].map(x=>toNum(x[0]));return a.length===1?a[0]:0}
 const SMS_TX=/برداشت|واریز|مبلغ|خرید|انتقال|پرداخت/,SMS_BAL=/(?:مانده|موجودی)[^\d\n]{0,20}[-+]?[\d,]{4,}/,SMS_SIGNED=/(?:^|\n)[^\d\n]*(?:[-+][ \t]*\d{1,3}(?:,\d{3})+[^\d\n]*|\d{1,3}(?:,\d{3})+[ \t]*[-+][^\d\n]*)(?=\n|$)/,
   SMS_HEAD=/(?:^|\n)[ \t*]*(?:بانک[ \t]+[^\d\n]{2,25}|(?:حساب|کارت|سپرده)[ \t:*.]{0,4}[\d*.\-]{4,}|\d{11,}|\d+(?:\.\d+){2,})[ \t*]*(?=\n|$)/,
   /* a one-time code is not a payment */
@@ -902,7 +903,7 @@ function initExtras(){const use=n=>{try{return window.claude&&window.claude.use?
   if(!SAMPLE)use('assets').then(a=>{S.assets=a});
   use('downloads').then(d=>{S.dl=d});
   use('sample').then(async s=>{S.ai=s;if(s&&s.limits){try{const l=await s.limits();S.canImg=!!(l&&l.images)}catch(e){}}});
-  use('dictation').then(initVoice)}
+  use('dictation').then(d=>initVoice(d))}
 async function initStore(){
   const slow=setTimeout(()=>{if(!S.ready||(S.db&&!COLS.every(c=>S.confirmed[c]))){S.errKey='slow';render()}},10000);
   let db=null;
@@ -953,7 +954,7 @@ function derive(D){const sp=ui.sp,td=todayISO();
   const bills=owed(D.bills||[]),debts=owed(D.debts||[]);
   const stock=(D.stock||[]).map(s=>{const qty=+s.qty||0,min=+s.min||0;return {...s,qty,min,low:qty<=min,exp:okDate(s.exp)?s.exp:'',expd:okDate(s.exp)?diffDays(s.exp,td):null}}).sort((a,b)=>(b.low-a.low)||String(a.name||'').localeCompare(String(b.name||''),'fa'));
   const goals=(D.goals||[]).map(g=>{const target=+g.target||0,saved=sumP(g.deps);return {...g,target,saved,left:Math.max(0,target-saved),pct:target?Math.max(0,Math.min(100,saved/target*100)):0}});
-  const lab=(D.lab||[]).map(c=>{const cost=+c.cost||0,paid=sumP(c.pays),sent=okDate(c.sent)?c.sent:td,due=okDate(c.due)?c.due:'',st=c.status==='done'?'done':c.status==='back'?'back':'out',days=due?diffDays(due,td):0;return {...c,cost,amount:cost,paid,left:Math.max(0,cost-paid),sent,due,back:okDate(c.back)?c.back:'',st,days,late:st==='out'&&!!due&&days<0,tries:+c.tries||1}}).sort((a,b)=>a.st==='out'&&b.st==='out'?(a.due||'9999').localeCompare(b.due||'9999'):b.sent.localeCompare(a.sent));
+  const lab=(D.lab||[]).map(c=>{const cost=+c.cost||0,paid=sumP(c.pays),sent=okDate(c.sent)?c.sent:td,due=okDate(c.due)?c.due:'',st=c.status==='done'?'done':c.status==='back'?'back':'out',days=due?diffDays(due,td):0;return {...c,cost,amount:cost,paid,left:Math.max(0,cost-paid),payDue:okDate(c.payDue)?c.payDue:'',sent,due,back:okDate(c.back)?c.back:'',st,days,late:st==='out'&&!!due&&days<0,tries:+c.tries||1}}).sort((a,b)=>a.st==='out'&&b.st==='out'?(a.due||'9999').localeCompare(b.due||'9999'):b.sent.localeCompare(a.sent));
   return {lab,labs:grp(lab,'lab'),E,month,part,day,fixed,nowK,learn,freq,pending:fixed.filter(f=>f.late),parties:Object.keys(pc).sort((a,b)=>pc[b]-pc[a]).slice(0,60),
     checks,dueChecks:checks.filter(c=>['late','today','soon'].includes(c.st)),claims,insurers:grp(claims,'insurer'),bills,suppliers:grp(bills,'party'),debts,dueDebts:debts.filter(b=>b.left>0&&b.due&&diffDays(b.due,td)<=7),stock,low:stock.filter(s=>s.low),goals}}
 /* ---------- views ---------- */
@@ -1022,7 +1023,7 @@ function alerts(){const td=todayISO(),sep=L('، ','、'),r=[],row=(bad,ic,act,v,
     if(due.length)row(due.some(c=>c.st==='late'||c.st==='today'),'acc','goAcc','checks',(()=>{const l=due.filter(c=>c.st==='late').length,n=due.length-l;return L([l?fa(l)+' چک سررسیدش گذشته':'',n?fa(n)+' چک تا ۷ روز آینده':''].filter(Boolean).join('، '),[l?fa(l)+' 张支票已逾期':'',n?fa(n)+' 张 7 天内到期':''].filter(Boolean).join('，'))})(),esc(due.slice(0,3).map(c=>(c.party||'')+' '+cmp(c.amount)+' ('+dueTxt(c)+')').join(sep)));
     if(bl.length)row(bl.some(b=>diffDays(b.due,td)<=0),'doc','goAcc','bills',L(fa(bl.length)+' فاکتور نسیه نزدیک سررسید است','有 '+fa(bl.length)+' 张赊购发票快到期'),esc(bl.slice(0,3).map(b=>(b.party||'')+' '+cmp(b.left)).join(sep)));
     if(old.length)row(false,'bell','goAcc','ins',L(fa(old.length)+' لیست بیمه بیش از ۶۰ روز است واریز نشده','有 '+fa(old.length)+' 份医保清单超过 60 天未到账'),esc(old.slice(0,3).map(c=>(c.insurer||'')+' '+cmp(c.left)).join(sep)));
-    const lt=M.lab.filter(c=>c.late),ld=M.lab.filter(c=>c.st==='out'&&c.due&&c.days>=0&&c.days<=1),lb=M.lab.filter(c=>c.st==='back');if(lt.length)row(true,'lab','goLab','out',L(fa(lt.length)+' کیس لابراتوار دیر کرده',fa(lt.length)+' 例技工所病例逾期'),esc(lt.slice(0,3).map(c=>(c.patient||c.work||'')+' ('+fa(-c.days)+L(' روز',' 天')+')').join(sep)));
+    const payDue=M.lab.filter(c=>c.left>0&&c.payDue&&diffDays(c.payDue,td)<=7);if(payDue.length)row(payDue.some(c=>c.payDue<=td),'lab','goLab','cost',(()=>{const l=payDue.filter(c=>c.payDue<td).length,n=payDue.length-l;return L([l?fa(l)+' پرداخت لابراتوار سررسیدش گذشته':'',n?fa(n)+' پرداخت لابراتوار تا ۷ روز آینده':''].filter(Boolean).join('، '),[l?fa(l)+' 笔技工所付款已逾期':'',n?fa(n)+' 笔 7 天内到期':''].filter(Boolean).join('，'))})(),esc(payDue.slice(0,3).map(c=>(c.lab||'')+' '+cmp(c.left)).join(sep)));const lt=M.lab.filter(c=>c.late),ld=M.lab.filter(c=>c.st==='out'&&c.due&&c.days>=0&&c.days<=1),lb=M.lab.filter(c=>c.st==='back');if(lt.length)row(true,'lab','goLab','out',L(fa(lt.length)+' کیس لابراتوار دیر کرده',fa(lt.length)+' 例技工所病例逾期'),esc(lt.slice(0,3).map(c=>(c.patient||c.work||'')+' ('+fa(-c.days)+L(' روز',' 天')+')').join(sep)));
     if(ld.length)row(false,'lab','goLab','out',L(fa(ld.length)+' کیس امروز یا فردا باید از لابراتوار برسد',fa(ld.length)+' 例今明两天应到件'),esc(ld.slice(0,3).map(c=>c.patient||c.work||'').join(sep)));
     if(lb.length)row(false,'lab','goLab','back',L(fa(lb.length)+' کیس رسیده و منتظر تحویل به بیمار است',fa(lb.length)+' 例已到件，待交付患者'),esc(lb.slice(0,3).map(c=>c.patient||c.work||'').join(sep)));
     const ex=M.stock.filter(s=>s.expd!==null&&s.expd<=30&&s.qty>0);if(ex.length)row(ex.some(s=>s.expd<0),'stock','goStock','exp',L(fa(ex.length)+' ماده نزدیک انقضا یا تاریخ‌گذشته است',fa(ex.length)+' 种材料临近过期或已过期'),esc(ex.slice(0,4).map(s=>s.name||'').join(sep)));
@@ -1122,7 +1123,7 @@ const applyFilter=()=>{const b=$('#all-list');if(b)b.innerHTML=allList(isDemo())
 function paintStatic(){$('#brand').textContent=APPNAME;const tag=$('#sampleTag');tag.hidden=!SAMPLE;tag.textContent=L('نمونه','样本');
   $('#findBtn').setAttribute('aria-label',L('جستجو در همه موردها','搜索全部记录'));$('#closeBtn').textContent=L('بستن','关闭');$('#nav').setAttribute('aria-label',L('بخش‌ها','页面'));
   $('#navIn').innerHTML=NAV.map(t=>t==='+'?`<button class="plus" data-act="quick" aria-label="${L('ثبت خرج یا دخل','记一笔')}">${svg(TI.plus)}</button>`:t==='more'?`<button class="tabbtn" data-act="menu" data-tab="more">${svg(TI.more)}<span>${TT.more}</span><em data-badge="more" hidden></em></button>`:`<a href="#${t}" data-tab="${t}">${svg(TI[t])}<span>${TT[t]}</span><em data-badge="${t}" hidden></em></a>`).join('')}
-function badges(){const td=todayISO(),dd=M.debts.filter(b=>b.left>0&&b.due&&diffDays(b.due,td)<=0).length,o={fixed:M.pending.length,stock:M.low.length,lab:M.lab.filter(c=>c.late).length,acc:M.checks.filter(c=>c.st==='late'||c.st==='today').length+M.bills.filter(x=>x.left>0&&x.due&&diffDays(x.due,td)<=0).length+(CLINIC?dd:0),budget:CLINIC||!S.ready?0:(()=>{const b=budOf(),ms=M.month(M.nowK);return Object.entries(b.cats).filter(([c,v])=>(ms.cats[c]||0)>v).length})()+dd};
+function badges(){const td=todayISO(),dd=M.debts.filter(b=>b.left>0&&b.due&&diffDays(b.due,td)<=0).length,o={fixed:M.pending.length,stock:M.low.length,lab:M.lab.filter(c=>c.late||c.left>0&&c.payDue&&c.payDue<=td).length,acc:M.checks.filter(c=>c.st==='late'||c.st==='today').length+M.bills.filter(x=>x.left>0&&x.due&&diffDays(x.due,td)<=0).length+(CLINIC?dd:0),budget:CLINIC||!S.ready?0:(()=>{const b=budOf(),ms=M.month(M.nowK);return Object.entries(b.cats).filter(([c,v])=>(ms.cats[c]||0)>v).length})()+dd};
   o.more=o.fixed||0;return o}
 function render(){rollDay();const demo=isDemo();R=demo?demoData():S.data;
   if(ui.sp!=='all'&&!spaces().some(s=>s.id===ui.sp))ui.sp='all';
@@ -1236,13 +1237,21 @@ const saveErr=e=>e&&e.code==='quota_exceeded'?L('فضای ذخیره‌سازی 
 /* one line typed on the day view: read it and save straight away; several entries in one line go to the review sheet first */
 async function skipFixed(id){const f=getRow('fixed',id);if(!f)return;const o=bare(f),was=+o.skip===M.nowK;if(was)delete o.skip;else o.skip=M.nowK;try{await put('fixed',id,o);toast(was?L('دوباره یادآوری می‌شود.','已恢复提醒。'):L('«'+f.title+'» برای این ماه رد شد.','“'+f.title+'”本月已跳过。'))}catch(e){toast(saveErr(e))}}
 /* one line typed on the day view: read it and save straight away; several entries in one line go to the review sheet first */
-async function quickAdd(){const inp=$('#quick-in');if(!inp)return;const text=inp.value.trim();if(!text)return inp.focus();const list=parseLocal(text).map(x=>({...x,date:x.dated?x.date:ui.day}));
-  if(!list.length)return toast(CLINIC?L('مبلغ را هم بنویس، مثلاً «۹۰۰ هزار قبض برق».','请写上金额，例如“电费 98万”。'):L('مبلغ را هم بنویس، مثلاً «۳۵۰ هزار ناهار».','请写上金额，例如“午饭 35万”。'));
-  if(list.length>1||list[0].monthly||list[0].doubt){inp.value='';openQuick({text:'',rows:list});cur.dirty=true;if(list.some(x=>x.doubt))toast(L('مبلغ و خرج یا دخل بودنش را نگاه کن، بعد ثبت بزن.','请核对金额和收支类型后再记录。'));return}
-  try{inp.value='';paintPrev();await addOne(list[0])}catch(err){const q=$('#quick-in');if(q)q.value=text;toast(saveErr(err))}}
+/* "I paid next month's rent" is money already gone; "I will pay tomorrow" is not. Monthly items keep their own path */
+const FUT_L='(?<![آ-ی])',FUT_R='(?![آ-ی])',PASTV=new RegExp(FUT_L+'(?:دادم|دادیم|داد|دادند|گرفتم|گرفتیم|خریدم|ریختم|شد|(?<!می )کرد(?:م|یم|ند)?)'+FUT_R),
+  FUTV=new RegExp(FUT_L+'(?:خواهم|خواهیم|خواهد|قراره|قرار است|می ?(?:دهم|دم|دهیم|دهد|پردازم|گیرم|کنم|کند|خرم|ریزم))'+FUT_R),
+  FUTT=new RegExp(FUT_L+'(?:پس ?فردا|فردا|(?:هفته|ماه|سال) (?:آینده|بعد|دیگر|دیگه)|(?:روز|هفته|ماه) دیگ(?:ر|ه)|آینده|باید)'+FUT_R),
+  VAGUE=new RegExp(FUT_L+'(?:پارسال|پیرارسال|چند (?:روز|هفته|ماه) (?:پیش|قبل)|(?:ماه|سال) (?:پیش|قبل|گذشته))'+FUT_R);
+function futureNote(t){if(ZH)return /明天|后天|下周|下个月|将支付|将收到/.test(t);t=norm(t);if(/ماهیانه|ماهانه|هر ?ماه/.test(t))return false;return FUTV.test(t)||FUTT.test(t)&&!PASTV.test(t)}
+function futureWarning(){return toast(L('این متن شامل پرداخت یا دریافت آینده است. برای بدهی، چک یا خرج ثابت از فرم مربوط استفاده کن؛ هنوز چیزی ثبت نشده.','这段文字包含未来的收支；请使用欠款、支票或固定项目表单。尚未记录。'))}
+async function quickAdd(){const inp=$('#quick-in');if(!inp)return;const text=inp.value.trim();if(!text)return inp.focus();
+  const {rows,left}=readText(text),list=rows.map(x=>({...x,date:x.dated?x.date:ui.day}));
+  if(futureNote(text)||list.some(x=>x.date>todayISO()))return futureWarning();
+  if(!list.length){openQuick({text,rows:[]});cur.dirty=true;return toast(L('متن را بررسی کن و مبلغ را مشخص کن.','请核对文字并填写金额。'))}
+  inp.value='';openQuick({text:left.join('\n'),rows:list});cur.dirty=true;toast(L('مبلغ، تاریخ و نوع دخل یا خرج را نگاه کن، بعد ثبت بزن.','核对金额、日期和收支类型后再保存。'))}
 /* the speak-or-type sheet: several entries at once, a receipt photo, bank SMS, or a question */
 let rowN=0;
-function rvRow(x){const n=rowN++;return `<div class="frow" data-row="rv" data-src="${esc(x.source||'voice')}" data-party="${esc(x.party||'')}" data-did="rv${n}-date">
+function rvRow(x){const n=rowN++;return `<div class="frow" data-row="rv" data-src="${esc(x.source||'voice')}"${x.vague?' data-vague="1"':''} data-party="${esc(x.party||'')}" data-did="rv${n}-date">
   <label class="f wide">${L('بابت','用途')}<input id="rv${n}-title" data-k="title" value="${esc(x.title||'')}"></label>
   <label class="f">${AMT_L}<input class="num" id="rv${n}-amount" data-k="amount" inputmode="decimal" value="${esc(numVal(Math.round(+x.amount||0)))}"></label>
   <label class="f">${L('نوع','类型')}<select id="rv${n}-kind" data-k="kind"><option value="out"${x.kind==='in'?'':' selected'}>${L('خرج','支出')}</option><option value="in"${x.kind==='in'?' selected':''}>${L('دخل','收入')}</option></select></label>
@@ -1276,28 +1285,27 @@ function paintQuick(){if(!cur||cur.kind!=='quick')return;const n=rowsOf().length
 async function addOne(x,msg){const id=newId('entries'),e={date:x.date,jd:jdOf(x.date),amount:Math.round(x.amount),title:x.title,space:x.space,kind:x.kind,cat:x.cat,note:'',source:x.source,at:Date.now()};
   await put('entries',id,e);toast((e.kind==='in'?L('دخل ثبت شد: ','已记收入：'):L('ثبت شد: ','已记录：'))+e.title+' · '+money(e.amount)+(e.date!==(msg||ui.day)?' · '+fmtDate(e.date):'')+(multi()?' · '+spName(e.space):''),undo(()=>del('entries',id)))}
 let hush=0;
-/* a short silence ends the recording by itself */
-const heard=()=>{clearTimeout(hush);hush=setTimeout(()=>{if(S.listening&&S.dict&&$('#q-text'))S.dict.stop().catch(()=>{})},2500)};
-function initVoice(d){if(!d){S.noDict=true;return paintMic()}S.dict=d;
-  d.onFinal(({text})=>{const t=$('#q-text');if(t){t.value=t.value?t.value+text:String(text).replace(/^\s+/,'');if(cur)cur.dirty=true;heard()}});
-  d.onPartial(({text})=>{const p=$('#q-partial');if(p)p.textContent=text||'';if(text)heard()});
-  d.onState(({state,reason})=>{S.listening=state!=='idle';if(state==='idle')clearTimeout(hush);if(reason==='not_granted'||reason==='unavailable'&&noLang){S.dict=null;S.noDict=true}paintMic();if(state==='idle'&&(reason==='stopped'||reason==='viewer_stopped'))voiceDone()})}
-/* when speech ends the words are read at once: one clear item is saved with an undo, anything else is shown first */
+function initVoice(d){if(!d){S.noDict=true;S.dict=null;return paintMic()}S.dict=d;S.noDict=false;
+  const heard=()=>{clearTimeout(hush);hush=setTimeout(()=>{if(S.listening&&S.dict===d&&$('#q-text'))d.stop().catch(()=>{})},3500)};
+  d.onFinal(({text})=>{if(!String(text||'').trim())return;const t=$('#q-text');if(t&&cur&&cur.kind==='quick'){t.value=(t.value.trim()+' '+String(text).trim()).trim();cur.dirty=true;heard()}});
+  d.onPartial(({text})=>{const p=$('#q-partial');if(p)p.textContent=text||'';if(String(text||'').trim())heard()});
+  d.onState(({state,reason})=>{if(S.dict!==d)return;S.listening=state!=='idle';if(state==='idle'){clearTimeout(hush);const p=$('#q-partial');if(p)p.textContent=''}paintMic();
+    if(state==='idle'&&['not_granted','unavailable'].includes(reason)){S.dict=null;S.noDict=true;if(cur&&cur.kind==='quick')cur.sayHow=true;paintMic()}
+    if(state==='idle'&&['stopped','viewer_stopped'].includes(reason))voiceDone()})}
 async function voiceDone(){const c=cur,b=$('#q-text');if(!c||c.kind!=='quick'||!b||!b.value.trim()||c.reading)return;c.reading=true;
   try{const t=b.value.trim(),{rows,left}=readText(t,$('#q-space').value),x=rows[0];
-    if(!rows.length&&S.ai&&/چقدر|چند|کدام|[?؟]|多少|哪/.test(t))return await askLedger();
-    if(rows.length===1&&!left.length&&!rowsOf().length&&!window.SHELL.unsure&&!x.doubt&&!x.monthly){try{await addOne(x,todayISO());if(cur===c)closeSheet()}catch(e){toast(saveErr(e))}return}
+    if(rows.length===1&&!left.length&&!rowsOf().length&&!window.SHELL.unsure&&!x.doubt&&!x.monthly&&!x.vague&&!futureNote(t)&&x.date<=todayISO()){try{await addOne(x,todayISO());if(cur===c){c.dirty=false;closeSheet()}}catch(e){toast(saveErr(e))}return}
     await parseQuick()}finally{c.reading=false}}
 /* called straight from the tap, because the microphone may only be opened that way */
 function voice(){if(!cur||cur.kind!=='quick')openQuick();if(S.dict)return micToggle();cur.sayHow=true;paintMic();const n=$('#micWrap');if(n)n.scrollIntoView({block:'nearest'})}
 function paintMic(){const w=$('#micWrap');if(!w)return;const app=CLINIC?L('مطب','诊所'):L('خانه','家庭');
   w.innerHTML=`<button type="button" class="micbig${S.listening?' rec':''}" data-act="voice">${IC.mic}<span><b>${S.listening?L('دارم گوش می‌دهم…','正在聆听…'):L('بگو، من ثبت می‌کنم','说出来，我来记')}</b><small>${S.listening?L('حرفت که تمام شد، خودش ثبت می‌شود','说完会自动记录'):L('مثلاً «'+(CLINIC?'۴ میلیون دستکش':'۲۵۰ هزار ناهار')+'»','例如“'+(CLINIC?'手套 400万':'午饭 25万')+'”')}</small></span></button>`
-    +(!S.dict&&cur&&cur.sayHow?`<div class="note say">${ZH?'手机上此页面无法录音。请点键盘上的麦克风说话，文字会写入下方，然后点“读取并整理”。':`ضبط صدای فارسی روی این گوشی داخل اپ در دسترس نیست. همین پایین کوتاه بنویس، مثلاً <b>«${CLINIC?'۴ میلیون دستکش':'۲۵۰ هزار ناهار'}»</b>، و «بخوان» را بزن. اگر کیبوردت میکروفون فارسی دارد، با همان هم می‌توانی بگویی.`}</div>`:'')}
+    +(!S.dict&&cur&&cur.sayHow?`<div class="note say">${ZH?'手机上此页面无法录音。请点键盘上的麦克风说话，文字会写入下方，然后点“读取并整理”。':`ضبط صدای فارسی روی این گوشی داخل اپ در دسترس نیست. همین پایین کوتاه بنویس، مثلاً <b>«${CLINIC?'۴ میلیون دستکش':'۲۵۰ هزار ناهار'}»</b>، و «بخوان» را بزن. اگر کیبوردت میکروفون فارسی دارد، با همان هم می‌توانی بگویی.`}</div>`:'');if(S.dict?.native)w.insertAdjacentHTML('beforeend',`<div class="note">${L('تبدیل صدای مرورگر ممکن است به اینترنت نیاز داشته و صدا را به سرویس تشخیص مرورگر ارسال کند.'+(CLINIC?' نام، شماره تماس یا اطلاعات درمانی قابل شناسایی بیمار را با صدا وارد نکن.':''),'浏览器听写可能需要联网并向识别服务发送音频。'+(CLINIC?'请勿口述患者姓名、联系方式或可识别的诊疗信息。':''))}</div>`)}
 function micToggle(){if(!S.dict)return;
   if(S.listening){S.dict.stop().catch(()=>{});return}
   S.dict.start(noLang?undefined:{language:ZH?'zh-CN':'fa'}).catch(e=>{const c=e&&e.code;
     if(c==='unavailable'&&!noLang){noLang=true;toast(L('یک بار دیگر بزن.','请再点一次。'))}
-    else if(c==='not_granted'||c==='unavailable'){S.dict=null;S.noDict=true;if(cur&&cur.kind==='quick')cur.sayHow=true;paintMic()}
+    else if(c==='not_granted'||c==='unavailable'){const old=S.dict;S.dict=null;S.noDict=true;if(cur&&cur.kind==='quick')cur.sayHow=true;paintMic()}
     else if(c!=='stopped'&&c!=='dismissed')toast(L('ضبط شروع نشد. دوباره امتحان کن.','录音未能开始，请重试。'))})}
 function aiPrompt(text,img,force){const t=ymd(todayISO()),tISO=t[0]+'-'+pad(t[1])+'-'+pad(t[2]);
   return `You turn a ${ZH?'Chinese':'Persian'} note (spoken or typed)${ZH?'':', or Persian bank SMS text'}${img?', or the attached photo (a shop receipt, an invoice, or a screenshot of bank SMS messages)':''}, into entries for ${CLINIC?"a medical or dental clinic's":"a household's"} income-and-expense notebook.
@@ -1319,17 +1327,20 @@ async function rmPay(i){const c=cur;if(!c||!c.id)return;const col=DELCOL[c.kind]
 /* the reader keeps every line it could not read, so nothing typed is lost */
 async function parseQuick(quiet){const box=$('#q-text'),text=box.value.trim(),f=$('#q-img'),img=f&&f.files&&f.files[0],btn=$('#parseBtn'),force=$('#q-space').value,sheet=cur;
   if(!text&&!img){if(!quiet)toast(L('اول چیزی بگو، بنویس یا عکس را انتخاب کن.','请先说、写，或选择一张照片。'));return 0}
-  if(S.listening&&S.dict){try{await S.dict.stop()}catch(e){}}
+  if(S.listening&&S.dict){toast(L('اول ضبط صدا را پایان بده و متن نهایی را بررسی کن.','请先结束听写并核对最终文字。'));return 0}
+  const later=[],now=[];text.split('\n').forEach(l=>(l.trim()&&futureNote(l)?later:now).push(l));if(later.length&&!now.some(l=>l.trim())&&!img){futureWarning();return 0}
   /* plain lines are read on the spot; Claude is asked only for a photo or for text the simple reader cannot fully read */
-  let {rows,left}=readText(text,force);
-  const all=text;btn.disabled=true;
+  const all=now.join('\n').trim();let {rows,left}=readText(all,force);
+  btn.disabled=true;
   try{if(S.ai&&(img||left.length)){btn.textContent=L('در حال خواندن…','正在读取…');
       try{const out=await S.ai.json(aiPrompt(all,img,force),img?{images:[img]}:{});const r=cleanRows(out,force);if(r.length>=rows.length&&r.length){rows=r;left=[];if(img&&!all)rows.forEach(x=>x.source='shot')}}
       catch(e){if(e&&['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(e.code)){S.ai=null;S.canImg=false}}}
     if(cur!==sheet)return 0;
+    if(rows.some(x=>x.date>todayISO())){futureWarning();return 0}
+    left=[...left,...later];
     if(!rows.length){toast(img&&!text?L('خواندن عکس نشد. متن را بنویس یا عکس واضح‌تری بده.','无法读取照片。请输入文字，或换一张更清晰的照片。'):L('مبلغی پیدا نکردم. هر مورد را با مبلغش بنویس، مثلاً «۳۵۰ هزار ناهار».','没有找到金额。请写上每笔的金额，例如“午饭 35万”。'));return 0}
-    box.value=left.join('\n');if(f)f.value='';$('#q-review').insertAdjacentHTML('beforeend',rows.map(rvRow).join(''));paintQuick();
-    toast(left.length?L(fa(rows.length)+' مورد آماده شد؛ '+fa(left.length)+' خط خوانده نشد و در کادر ماند.','已整理 '+fa(rows.length)+' 笔；'+fa(left.length)+' 行未能读取，保留在框中。'):L(fa(rows.length)+' مورد آماده شد. عددها را چک کن و ثبت بزن.','已整理 '+fa(rows.length)+' 笔。请核对数字后点记录。'));const r=$('#q-review');if(r&&r.lastElementChild)r.children[Math.max(0,r.children.length-rows.length)].scrollIntoView({block:'nearest'});return rows.length}
+    box.value=left.join('\n');sheet.left=box.value;if(f)f.value='';$('#q-review').insertAdjacentHTML('beforeend',rows.map(rvRow).join(''));paintQuick();
+    toast(later.length?L(fa(rows.length)+' مورد آماده شد. پرداخت یا دریافت آینده ثبت نمی‌شود و در کادر ماند؛ از فرم بدهی، چک یا خرج ثابت استفاده کن.','已整理 '+fa(rows.length)+' 笔。未来的收支留在框中；请使用欠款、支票或固定项目表单。'):left.length?L(fa(rows.length)+' مورد آماده شد؛ '+fa(left.length)+' خط خوانده نشد و در کادر ماند.','已整理 '+fa(rows.length)+' 笔；'+fa(left.length)+' 行未能读取，保留在框中。'):L(fa(rows.length)+' مورد آماده شد. عددها را چک کن و ثبت بزن.','已整理 '+fa(rows.length)+' 笔。请核对数字后点记录。'));const r=$('#q-review');if(r&&r.lastElementChild)r.children[Math.max(0,r.children.length-rows.length)].scrollIntoView({block:'nearest'});return rows.length}
   finally{const b=$('#parseBtn');if(b){b.disabled=false;b.textContent=PARSE_T}}}
 /* fill the open entry form from a photo of the receipt or invoice */
 async function ocrEntry(){const f=$('#f-photo'),btn=$('#ocrBtn'),sheet=cur;let img=f&&f.files&&f.files[0];if(!S.ai||!btn)return;
@@ -1397,7 +1408,7 @@ async function saveFile(filename,data,type){if(S.dl)return S.dl.save({filename,d
 const allIn=()=>S.ready&&(!S.db||COLS.every(c=>S.confirmed[c]));
 const notIn=()=>toast(L('هنوز همه داده‌ها از ذخیره‌ساز نرسیده؛ چند لحظه بعد دوباره بزن.','数据尚未全部加载，请稍后再试。'));
 async function backup(){if(!canSave())return toast(noDl());if(!allIn())return notIn();
-  try{await saveFile((CLINIC?'matab':'khaneh')+'-backup-'+todayISO()+'.json',JSON.stringify({app:APPKEY,version:3,exported:new Date().toISOString(),settings:{...(S.setRaw||{}),...S.set},data:Object.fromEntries(COLS.map(c=>[c,S.data[c]]))}),'application/json');try{localStorage.setItem(LS+'bk',todayISO())}catch(e){}toast(L('فایل پشتیبان ذخیره شد.','备份文件已保存。'))}catch(e){toast(dlErr(e))}}
+  try{await saveFile((CLINIC?'matab':'khaneh')+'-backup-'+todayISO()+'.json',JSON.stringify({app:APPKEY,version:3,exported:new Date().toISOString(),settings:{...(S.setRaw||{}),...S.set},data:Object.fromEntries(COLS.map(c=>[c,S.data[c]]))}),'application/json');try{localStorage.setItem(LS+'bk',todayISO())}catch(e){}toast(L('پشتیبان داده‌ها ذخیره شد؛ عکس‌ها هم داخلش هست.','数据备份已保存；照片也包含在内。'))}catch(e){toast(dlErr(e))}}
 function openRestore(){openSheet('restore',null,L('بازیابی از پشتیبان','从备份恢复'),`<label class="f">${L('فایل پشتیبان (.json) را انتخاب کن','选择备份文件 (.json)')}<input type="file" id="b-file" accept=".json,application/json"></label>
   <div class="note">${L('موارد داخل پشتیبان به دفتر اضافه می‌شوند و اگر همان مورد در دفتر باشد، نسخه پشتیبان جای آن می‌نشیند. چیزی حذف نمی‌شود و بودجه و نام بخش‌های فعلی می‌مانند. عکس‌ها از پشتیبانی که همین اپ ساخته برمی‌گردند؛ پشتیبان نسخهٔ داخل Claude عکس ندارد.','备份中的记录会添加到账本；相同编号的记录会被备份中的版本替换。不会删除任何数据。只有备份来自同一个账本时，照片才能恢复。')}</div><div class="sum" id="b-info" hidden></div>`,L('بازیابی','恢复'));$('#saveBtn').disabled=true}
 async function readBackup(file){const sheet=cur,info=$('#b-info'),btn=$('#saveBtn');if(!sheet||sheet.kind!=='restore')return;sheet.restore=null;btn.disabled=true;
@@ -1466,12 +1477,14 @@ async function save(){if(!cur)return;const btn=$('#saveBtn'),label=btn.dataset.l
       for(const l of ls)if(l.col!=='checks')await B.put(l.col,l.id,{...l.was,pays:l.was.pays.map(p=>p&&p.entryId===c0.id?{...p,date:e.date,amount:e.amount===old.amount?p.amount:e.amount}:p)});
       if(S.assets)for(const id of removed){try{await S.assets.delete(id)}catch(x){}}}
     else if(cur.kind==='fixed'){const f=readFixed(),old=getRow('fixed',cur.id)||{};if(!f.title)return toast(L('عنوان را بنویس.','请填写名称。'));if(!f.amount)return toast(L('مبلغ ماهانه را وارد کن.','请输入每月金额。'));if($('#f-inst').checked&&!f.times)return toast(L('تعداد کل قسط‌ها را بنویس.','请填写总期数。'));btn.disabled=true;await put('fixed',cur.id||newId('fixed'),{...old,...f,since:old.since||(cur.id?'':todayISO())})}
-    else if(cur.kind==='quick'){if($('#q-text').value.trim()||($('#q-img')&&$('#q-img').files.length)){const n=await parseQuick(true);if(cur!==c0)return;if(n||$('#q-text').value.trim())return}
-      const els=rowsOf();if(!els.length)return toast(L('اول «بخوان و آماده کن» را بزن.','请先点“读取并整理”。'));const vals=readQuick().rows,bad=vals.findIndex(r=>!(r.amount>0));if(bad>=0){els[bad].scrollIntoView({block:'center'});cell(els[bad],'amount').focus();return toast(L('مبلغ این مورد خالی است؛ پرش کن یا «ثبت نکن» را بزن.','此笔缺少金额；请填写或选择不记录。'))}btn.disabled=true;let nf=0,n=0;
+    else if(cur.kind==='quick'){const rest=()=>$('#q-text').value.trim();if((rest()&&(!rowsOf().length||rest()!==c0.left))||($('#q-img')&&$('#q-img').files.length)){const n=await parseQuick(true);if(cur!==c0)return;if(n||rest())return}
+      const els=rowsOf();if(!els.length)return toast(L('اول «بخوان و آماده کن» را بزن.','请先点“读取并整理”。'));const vals=readQuick().rows;if(vals.some(r=>r.date>todayISO()))return futureWarning();const bad=vals.findIndex(r=>!(r.amount>0)||!Number.isSafeInteger(r.amount));if(bad>=0){els[bad].scrollIntoView({block:'center'});cell(els[bad],'amount').focus();return toast(L('مبلغ این مورد خالی است؛ پرش کن یا «ثبت نکن» را بزن.','此笔缺少金额；请填写或选择不记录。'))}const vg=els.find(r=>r.dataset.vague);if(vg&&!c0.vagueOk){c0.vagueOk=true;vg.scrollIntoView({block:'center'});return toast(L('روز دقیق این مورد معلوم نبود و امروز گذاشته شده. تاریخ را درست کن؛ اگر همین درست است دوباره ثبت بزن.','具体日期不明确，暂填今天。请更正日期；如无误请再点保存。'))}
+      btn.disabled=true;let nf=0,n=0;
       /* each row leaves the sheet once it is saved, so trying again after an error never saves it twice */
       for(let i=0;i<vals.length;i++){const r=vals[i],e={date:r.date,jd:jdOf(r.date),amount:Math.round(r.amount),title:r.title||catL(r.cat),space:r.space,kind:r.kind,cat:r.cat,note:'',source:r.source,at:Date.now()+n};if(r.party)e.party=r.party;
         if(r.monthly){const fid=newId('fixed');await put('fixed',fid,{title:e.title,amount:e.amount,space:e.space,kind:e.kind,cat:e.cat,day:ymd(r.date)[2],active:true,since:todayISO()});e.fixedId=fid;e.source='fixed';nf++}
         await put('entries',newId('entries'),e);els[i].remove();n++}
+      if(rest()&&cur===c0){c0.vagueOk=false;toast(L(fa(n)+' مورد ثبت شد. متنی که در کادر مانده ثبت نشده.','已记录 '+fa(n)+' 笔。框中剩余的文字尚未记录。'));return}
       done(L(fa(n)+' مورد ثبت شد'+(nf?' و '+fa(nf)+' خرج ثابت ماهیانه ساخته شد.':'.'),'已记录 '+fa(n)+' 笔'+(nf?'，并新建 '+fa(nf)+' 项每月固定项目。':'。')));return}
     else if(cur.kind==='set'){const rows=[...document.querySelectorAll('#sheetBody [data-row="sp"]')].map(r=>({id:r.dataset.id,name:cell(r,'name').value.trim(),budget:toNum(cell(r,'budget').value)})).filter(r=>r.name);
       if(!rows.length)return toast(L('دست‌کم یک بخش لازم است.','至少需要一个分类账。'));if(rows.length>8)return toast(L('حداکثر ۸ بخش می‌شود داشت.','最多 8 个分类账。'));btn.disabled=true;const budget={};rows.forEach(r=>{if(r.budget>0)budget[r.id]=r.budget});
@@ -1496,12 +1509,14 @@ async function save(){if(!cur)return;const btn=$('#saveBtn'),label=btn.dataset.l
     else if(cur.kind==='claim'){const c=readClaim();if(!c.insurer)return toast(L('نام بیمه را بنویس.','请填写保险名称。'));if(!c.amount)return needAmt();const old=getRow('claims',cur.id)||{};btn.disabled=true;await put('claims',cur.id||newId('claims'),{...old,...c,pays:Array.isArray(old.pays)?old.pays:[]})}
     else if(cur.kind==='bill'){const b=readBill();if(!b.party)return toast(L('نام فروشنده را بنویس.','请填写供应商名称。'));if(!b.amount)return needAmt();const old=getRow('bills',cur.id)||{};btn.disabled=true;await put('bills',cur.id||newId('bills'),{...old,...b,pays:Array.isArray(old.pays)?old.pays:[]})}
     else if(cur.kind==='debt'){const b=readDebt();if(!b.party)return toast(L('نام طرف را بنویس.','请填写对方姓名。'));if(!b.amount)return needAmt();const old=getRow('debts',cur.id)||{};btn.disabled=true;await put('debts',cur.id||newId('debts'),{...old,...b,pays:Array.isArray(old.pays)?old.pays:[]})}
-    else if(cur.kind==='lab'){const c=readLab();if(!c.patient&&!c.work)return toast(L('نام بیمار یا نوع کار را بنویس.','请填写患者或工件类型。'));const old=getRow('lab',cur.id)||{};c.status=!c.back?'out':old.status==='done'?'done':'back';btn.disabled=true;await put('lab',cur.id||newId('lab'),{...old,...c,pays:Array.isArray(old.pays)?old.pays:[],tries:old.tries||1})}
-    else if(cur.kind==='labback'){const d=readDate('f-date'),a=Math.round(toNum(tv('f-amount'))),id=cur.ref;closeSheet();return labSet(id,{back:d,status:'back',cost:a},L('رسیدن کیس ثبت شد.','已登记到件。'))}
-    else if(cur.kind==='labpay'){const g=M.labs.find(x=>x.name===cur.ref),amt=Math.round(toNum(tv('f-amount'))),date=readDate('f-date');if(!g)return closeSheet();if(!amt)return needAmt();if(amt>g.left)return toast(L('بیشتر از بدهی است. حداکثر '+money(g.left)+' تومان.','超过欠款，最多 '+money(g.left)+' 土曼。'));btn.disabled=true;
-      /* the same ids are used again if a failed try is repeated, so nothing is counted twice */
+    else if(cur.kind==='lab'){const c=readLab();if(!c.patient&&!c.work)return toast(L('نام بیمار یا نوع کار را بنویس.','请填写患者或工件类型。'));const old=getRow('lab',cur.id)||{};if(c.cost<0||!Number.isSafeInteger(c.cost)||c.cost<(old.pays||[]).reduce((a,p)=>a+(+p.amount||0),0))return toast(L('هزینه باید مثبت یا صفر و حداقل برابر پرداخت‌های قبلی باشد.','费用不得为负或低于已付款。'));c.status=!c.back?'out':old.status==='done'?'done':'back';btn.disabled=true;await put('lab',cur.id||newId('lab'),{...old,...c,pays:Array.isArray(old.pays)?old.pays:[],tries:old.tries||1})}
+    else if(cur.kind==='labback'){const d=readDate('f-date'),a=Math.round(toNum(tv('f-amount'))),id=cur.ref,old=M.lab.find(x=>x.id===id);if(!Number.isSafeInteger(a)||a<0||a<(old?.paid||0))return toast(L('هزینه کمتر از پرداخت‌های قبلی است.','费用低于已付款。'));closeSheet();return labSet(id,{back:d,status:'back',cost:a},L('رسیدن کیس ثبت شد.','已登记到件。'))}
+    else if(cur.kind==='labpay'){const g=M.labs.find(x=>x.name===cur.ref),amt=Math.round(toNum(tv('f-amount'))),date=readDate('f-date');if(!g)return closeSheet();const pick=[...document.querySelectorAll('#labPick [data-lp]:checked')].map(x=>x.dataset.lp),cases=g.list.filter(x=>cur.caseId?x.id===cur.caseId:pick.includes(x.id));if(!cases.length)return toast(L('دست‌کم یک کیس را انتخاب کن.','请至少选择一个病例。'));const plan=planLabPayment(cases,amt);if(!plan)return toast(L('مبلغ باید بیشتر از صفر و حداکثر برابر مانده بدهی باشد.','金额必须大于零且不超过剩余欠款。'));if(date>todayISO())return futureWarning();
+      /* the same sum already in the book for this lab, not tied to any payment: most likely the same money */
+      const twin=$('#f-book').checked&&M.E.find(e=>e.kind==='out'&&Math.round(e.amount)===amt&&Math.abs(diffDays(e.date,date))<=10&&(e.cat===LAB_CAT||norm(e.party)===norm(g.name))&&!linksOf(e.id).length);
+      if(twin&&!sure('twinOk',L('همین مبلغ در '+fmtDate(twin.date)+' با عنوان «'+(twin.title||'')+'» در خرج‌ها هست. اگر همان پرداخت است تیک «در خرج نقدی» را بردار؛ اگر جداست دوباره بزن.',fmtDate(twin.date)+' 已有相同金额的支出“'+(twin.title||'')+'”。若为同一笔请取消勾选；若不同请再点一次。')))return;btn.disabled=true;
       const eid=$('#f-book').checked?(c0.eid=c0.eid||newId('entries')):'',pid=c0.pid=c0.pid||uid();if(eid)await B.put('entries',eid,{date,jd:jdOf(date),amount:amt,title:L('پرداخت به ','付款给 ')+g.name,space:defSp(),kind:'out',cat:LAB_CAT,party:g.name,note:'',source:'bill',at:Date.now()});
-      let rest=amt;for(const c of g.list.filter(x=>x.left>0).sort((a,b)=>a.sent.localeCompare(b.sent))){if(!rest)break;const a=Math.min(rest,c.left);rest-=a;const d=getRow('lab',c.id),p={date,amount:a,pid};if(eid)p.entryId=eid;await B.put('lab',c.id,{...bare(d),pays:[...(Array.isArray(d.pays)?d.pays:[]),p]})}}
+      for(const row of plan){const d=getRow('lab',row.id);if(!d)throw new Error('missing case');const pay={date,amount:row.amount,pid};if(eid)pay.entryId=eid;await B.put('lab',row.id,{...bare(d),pays:[...(Array.isArray(d.pays)?d.pays:[]),pay]})}}
     else if(cur.kind==='pay'){const p=readPay(),col=cur.col,doc=getRow(col,cur.ref),mm=M[col].find(x=>x.id===cur.ref);if(!doc||!mm)return closeSheet();if(!p.amount&&!p.close)return needAmt();const isC=col==='claims',inn=isC||(col==='debts'&&doc.dir==='in'),amt=Math.round(p.amount);
       if(amt>mm.left&&!sure('overOk',L('از مانده بیشتر است ('+money(mm.left)+'). اگر درست است دوباره بزن.','超过余额（'+money(mm.left)+'）。确认无误请再点一次。')))return;btn.disabled=true;const o=bare(doc),pays=Array.isArray(doc.pays)?doc.pays:[];
       if(amt>0){const pay={date:p.date,amount:amt};if(p.book){const eid=c0.eid=c0.eid||newId('entries');await B.put('entries',eid,{date:p.date,jd:jdOf(p.date),amount:amt,title:isC?L('واریز ','到账 ')+(doc.insurer||''):col==='debts'?(doc.title||(inn?L('دریافت طلب','收回欠款'):L('پرداخت بدهی','还款')))+' · '+(doc.party||''):(doc.title||doc.party||L('پرداخت فاکتور','付款')),space:defSp(),kind:inn?'in':'out',cat:isC?CATS.in[2]:col==='debts'?(inn?(CLINIC?CATS.in[1]:OTHER('in')):OTHER('out')):(doc.cat||OTHER('out')),party:(isC?doc.insurer:doc.party)||'',note:isC?(doc.title||''):'',source:isC?'claim':'bill',at:Date.now()});pay.entryId=eid}
@@ -1562,7 +1577,7 @@ function chkCard(c,demo){const pend=c.st!=='cleared'&&c.st!=='bounced',id=esc(c.
   ${demo?'':`<div class="acts">${pend?`<button class="btn sm primary" data-act="chkClear" data-id="${id}">${c.dir==='in'?L('وصول شد','已兑现'):L('پاس شد','已付')}</button><button class="btn sm ghost" data-act="chkSt" data-v="bounced" data-id="${id}">${L('برگشت خورد','退票')}</button>`:`<button class="btn sm ghost" data-act="chkSt" data-v="pending" data-id="${id}">${L('برگرداندن به در انتظار','改回待处理')}</button>`}<button class="btn sm ghost" data-act="editChk" data-id="${id}">${L('ویرایش','编辑')}</button></div>`}</div>`}
 /* ---------- the next 30 days of the clinic's money ---------- */
 function cashflow(){const td=todayISO(),w=[0,1,2,3].map(()=>({in:0,out:0})),add=(d,a,k)=>{const n=Math.max(0,diffDays(d,td));if(n<30&&a>0)w[Math.min(3,Math.floor(n/7))][k]+=a};
-  M.checks.filter(c=>c.st!=='cleared'&&c.st!=='bounced').forEach(c=>add(c.due,c.amount,c.dir));M.bills.forEach(b=>b.due&&add(b.due,b.left,'out'));M.debts.forEach(b=>b.due&&add(b.due,b.left,b.dir));
+  M.checks.filter(c=>c.st!=='cleared'&&c.st!=='bounced').forEach(c=>add(c.due,c.amount,c.dir));M.bills.forEach(b=>b.due&&add(b.due,b.left,'out'));M.debts.forEach(b=>b.due&&add(b.due,b.left,b.dir));(M.lab||[]).forEach(c=>c.payDue&&add(c.payDue,c.left,'out'));
   M.fixed.filter(f=>f.active).forEach(f=>[0,1].forEach(i=>{if(!i&&f.done||f.times&&f.n+i-(f.done?1:0)>=f.times)return;const k=M.nowK+i,y=Math.floor(k/12),m=k%12+1;add(fromYmd(y,m,Math.min(f.day,dim(y,m))),f.amount,f.kind)}));
   const i=w.reduce((a,x)=>a+x.in,0),o=w.reduce((a,x)=>a+x.out,0),mx=Math.max(1,...w.map(x=>Math.max(x.in,x.out)));if(!i&&!o)return '';
   return `<section class="card flow"><div class="row"><h3>${L('۳۰ روز آینده','未来 30 天')}</h3><b class="${i-o<0?'bad':'good'}">${i-o<0?L('کسری ','缺口 '):L('مازاد ','盈余 ')}${cmp(Math.abs(i-o))}</b></div>
@@ -1619,7 +1634,15 @@ function labCard(c,demo){const id=esc(c.id),p=labSt(c);
     <div class="row sm muted"><span>${esc(c.lab||L('لابراتوار','技工所'))}${c.tries>1?' · '+L('ارسال '+fa(c.tries)+'م','第 '+fa(c.tries)+' 次送出'):''}</span><span>${L('ارسال ','送出 ')+fmtDate(c.sent)}</span></div>
     ${c.back?`<div class="row sm muted"><span>${L('رسید ','到件 ')+fmtDate(c.back)} ${diffDays(c.back,c.sent)>0?`(${L(fa(diffDays(c.back,c.sent))+' روز طول کشید','用时 '+fa(diffDays(c.back,c.sent))+' 天')})`:''}</span></div>`:c.due?`<div class="sm muted">${L('قرار رسیدن ','预计到件 ')+fmtDate(c.due)}</div>`:''}
     ${c.note?`<div class="sm muted">${esc(c.note)}</div>`:''}
-    ${demo?'':`<div class="acts">${c.st==='out'?`<button class="btn sm primary" data-act="labBack" data-id="${id}">${L('رسید','已到件')}</button>`:c.st==='back'?`<button class="btn sm primary" data-act="labSt" data-v="done" data-id="${id}">${L('تحویل بیمار شد','已交付患者')}</button><button class="btn sm" data-act="labAgain" data-id="${id}">${L('برگرداندم برای اصلاح','退回修改')}</button>`:''}<button class="btn sm ghost" data-act="editLab" data-id="${id}">${L('ویرایش','编辑')}</button></div>`}</div>`}
+    <div class="row sm"><span>${L('پرداخت‌شده','已付')} <b>${money(c.paid)}</b></span><span class="${c.left>0?'bad':'good'}">${L('مانده','余额')} <b>${money(c.left)}</b></span></div>
+    ${c.payDue&&c.left>0?`<div class="sm ${c.payDue<=todayISO()?'bad':'muted'}">${L('سررسید پرداخت: ','付款到期：')+fmtDate(c.payDue)}</div>`:''}
+    ${demo?'':`<div class="acts">${c.left>0?`<button class="btn sm" data-act="payLabCase" data-id="${id}">${L('پرداخت این کیس','支付此病例')}</button>`:''}${c.st==='out'?`<button class="btn sm primary" data-act="labBack" data-id="${id}">${L('رسید','已到件')}</button>`:c.st==='back'?`<button class="btn sm primary" data-act="labSt" data-v="done" data-id="${id}">${L('تحویل بیمار شد','已交付患者')}</button><button class="btn sm" data-act="labAgain" data-id="${id}">${L('برگرداندم برای اصلاح','退回修改')}</button>`:''}<button class="btn sm ghost" data-act="editLab" data-id="${id}">${L('ویرایش','编辑')}</button></div>`}</div>`}
+function labFinancials(cases,td=todayISO()){
+  const valid=Array.isArray(cases)?cases:[];let total=0,paid=0,left=0,late=0,soon=0,unknown=0;
+  for(const c of valid){total+=Math.max(0,+c.cost||0);paid+=Math.max(0,+c.paid||0);left+=Math.max(0,+c.left||0);if(!(+c.cost>0))unknown++;if(c.left>0&&c.payDue){const d=diffDays(c.payDue,td);if(d<=0)late+=c.left;else if(d<=7)soon+=c.left}}
+  return {total,paid,left,late,soon,unknown};
+}
+function planLabPayment(cases,amount){if(!Number.isSafeInteger(amount)||amount<=0)return null;const arr=cases.filter(x=>x.left>0).slice().sort((a,b)=>a.sent.localeCompare(b.sent)||a.id.localeCompare(b.id));if(amount>arr.reduce((v,c)=>v+c.left,0))return null;let rest=amount;const out=[];for(const c of arr){if(rest<=0)break;const a=Math.min(rest,c.left);out.push({id:c.id,amount:a});rest-=a}return rest===0?out:null}
 function vLab(demo){const v=ui.lab,l=M.lab,out=l.filter(c=>c.st==='out'),back=l.filter(c=>c.st==='back'),done=l.filter(c=>c.st==='done'),late=out.filter(c=>c.late),owe=l.reduce((a,c)=>a+c.left,0),ms=M.month(M.nowK),mn=MN[M.nowK%12],spent=ms.cats[LAB_CAT]||0,chip=(k,t,n)=>`<button class="chip${v===k?' on':''}" data-act="lab" data-v="${k}">${t}${n?' '+fa(n):''}</button>`;
   const tile=(k,cl,lb,b,s)=>`<button class="tile ${cl}${v===k?' on':''}" data-act="lab" data-v="${k}"><div class="lbl">${lb}</div><b>${b}</b><div class="sub">${s}</div></button>`,empty=t=>`<div class="empty">${t}</div>`;let body='';
   if(v==='out')body=out.length?out.map(c=>labCard(c,demo)).join(''):empty(L('الان کیسی در لابراتوار نیست. هر کیسی را که می‌فرستی اینجا ثبت کن تا معلوم باشد کی باید برگردد.','目前没有在技工所的病例。每次送出时在这里登记，就能知道何时应到。'));
@@ -1630,8 +1653,15 @@ function vLab(demo){const v=ui.lab,l=M.lab,out=l.filter(c=>c.st==='out'),back=l.
       <div class="row sm muted"><span>${L(fa(g.n)+' کیس',fa(g.n)+' 例')}</span>${avg?`<span>${L('میانگین برگشت '+dec(avg,0)+' روز','平均 '+dec(avg,0)+' 天到件')}</span>`:''}</div>
       ${g.list.filter(c=>c.left>0).slice(0,30).map(c=>`<div class="item"><div class="row sm"><span>${esc([c.patient,c.work].filter(Boolean).join(' · '))}</span><b>${money(c.left)}</b></div></div>`).join('')}
       ${!demo&&g.left>0?`<div class="acts"><button class="btn primary" data-act="payLab" data-v="${esc(g.name)}">${L('+ پرداخت به لابراتوار','+ 付款给技工所')}</button></div>`:''}</section>`}).join(''):empty(L('هنوز هزینه‌ای ثبت نشده. هزینه هر کیس را در خودش بنویس تا بدهی هر لابراتوار اینجا جمع شود.','还没有费用。在病例中填写费用，这里会按技工所汇总。')));
-  return `<div class="tiles">${tile('out','',L('در لابراتوار','在技工所'),fa(out.length),late.length?`<span class="bad">${L(fa(late.length)+' کیس دیر کرده',fa(late.length)+' 例逾期')}</span>`:L('همه سر وقت','均未逾期'))}${tile('back','',L('رسیده، منتظر تحویل','已到件，待交付'),fa(back.length),L(fa(done.length)+' تحویل‌شده',fa(done.length)+' 例已交付'))}${tile('cost','t-out',L('بدهی به لابراتوار','欠技工所'),money(owe),L(fa(M.labs.filter(g=>g.left>0).length)+' لابراتوار',fa(M.labs.filter(g=>g.left>0).length)+' 家'))}${tile('cost','t-out',L('پرداختی '+mn,mn+'已付'),money(spent),L('در خرج‌های مطب','已计入支出'))}</div>
-  <div class="chips scrollx">${chip('out',L('ارسال‌شده','已送出'),out.length)}${chip('back',L('رسیده','已到件'),back.length)}${chip('cost',L('هزینه‌ها','费用'))}</div>
+  const fin=labFinancials(l);return `<section class="card"><div class="row"><h3>${L('حساب مالی لابراتوارها','技工所财务')}</h3></div>
+  <div class="row sm"><span>${L('هزینه کل کیس‌ها','病例总费用')}</span><b>${money(fin.total)} ${TOM}</b></div>
+  <div class="row sm"><span>${L('پرداخت‌شده بابت کیس‌ها','病例已付款')}</span><b class="good">${money(fin.paid)} ${TOM}</b></div>
+  <div class="row sm"><span>${L('بدهی باقی‌مانده','剩余欠款')}</span><b class="${fin.left?'bad':'good'}">${money(fin.left)} ${TOM}</b></div>
+  <div class="row sm"><span>${L('سررسید امروز و گذشته','今天及逾期款项')}</span><b class="bad">${money(fin.late)} ${TOM}</b></div>
+  <div class="row sm"><span>${L('سررسید ۷ روز آینده','未来7天到期')}</span><b>${money(fin.soon)} ${TOM}</b></div>
+  ${fin.unknown?`<div class="note">${L(fa(fin.unknown)+' کیس هنوز هزینه مشخص ندارد؛ در بدهی نیامده.','有 '+fa(fin.unknown)+' 个病例费用未定，未计入欠款。')}</div>`:''}
+  <div class="note">${L('هزینه پرونده یعنی تعهد به لابراتوار؛ خرج نقدی فقط وقتی پرداخت را ثبت کنی در حساب مطب لحاظ می‌شود.','病例费用是应付款；登记付款时才计入诊所现金支出。')}</div></section><div class="tiles">${tile('out','',L('در لابراتوار','在技工所'),fa(out.length),late.length?`<span class="bad">${L(fa(late.length)+' کیس دیر کرده',fa(late.length)+' 例逾期')}</span>`:L('همه سر وقت','均未逾期'))}${tile('back','',L('رسیده، منتظر تحویل','已到件，待交付'),fa(back.length),L(fa(done.length)+' تحویل‌شده',fa(done.length)+' 例已交付'))}${tile('cost','t-out',L('بدهی به لابراتوار','欠技工所'),money(owe),L(fa(M.labs.filter(g=>g.left>0).length)+' لابراتوار',fa(M.labs.filter(g=>g.left>0).length)+' 家'))}${tile('cost','t-out',L('خرج نقدی '+mn,mn+'现金支出'),money(spent),L('در خرج‌های مطب','已计入支出'))}</div>
+  <div class="chips scrollx">${chip('out',L('ارسال‌شده','已送出'),out.length)}${chip('back',L('رسیده','已到件'),back.length)}${chip('cost',L('حساب و تسویه','财务与结算'))}</div>
   <button class="btn addhere" data-act="add">${addLabel('lab')}</button>${body}`}
 function openLab(id,draft){const last=M.lab[0],c=draft||getRow('lab',id)||{lab:last?last.lab:'',sent:todayISO(),due:addDays(todayISO(),7),units:1},hasDue=!!(c.due&&okDate(c.due)),hasBack=!!(c.back&&okDate(c.back));
   openSheet('lab',id,id?L('ویرایش کیس','编辑病例'):L('ارسال کیس به لابراتوار','送技工所'),`
@@ -1640,20 +1670,25 @@ function openLab(id,draft){const last=M.lab[0],c=draft||getRow('lab',id)||{lab:l
   <div class="cchips">${[...new Set([...M.lab.map(x=>x.work).filter(Boolean),...LABW])].slice(0,6).map(w=>`<button type="button" class="cchip" data-act="setWork">${esc(w)}</button>`).join('')}</div>
   ${F(L('لابراتوار','技工所'),txtIn('f-lab',c.lab,'','list="ll" autocomplete="off"')+dl('ll',M.lab.map(x=>x.lab)))}
   <div class="g3">${F(L('شماره دندان','牙位'),txtIn('f-tooth',c.tooth,L('مثلاً ۱۶','如 16')))}${F(L('تعداد واحد','单位数'),numIn('f-units',c.units||1))}${F(L('رنگ','色号'),txtIn('f-shade',c.shade,'A2'))}</div>
-  ${amtF(L('هزینه (اگر معلوم است)','费用（如已知）'),'f-amount',c.cost)}
+  ${amtF(L('هزینه کل لابراتوار (تومان، اگر معلوم است)','技工所总费用（土曼，如已知）'),'f-amount',c.cost)}
+  <label class="ck"><input type="checkbox" id="f-haspaydue"${okDate(c.payDue)?' checked':''}>${L('سررسید مالی پرداخت دارد','有付款到期日')}</label>
+  <div class="f" id="f-payDueWrap"${okDate(c.payDue)?'':' hidden'}>${L('سررسید پرداخت به لابراتوار','技工所付款到期日')}${dateField('f-pay-due',okDate(c.payDue)?c.payDue:todayISO())}</div>
   ${dateF('f-sent',c.sent,L('تاریخ ارسال','送出日期'))}
   <label class="ck"><input type="checkbox" id="f-hasdue"${hasDue?' checked':''}>${L('تاریخ قرار برگشت دارد (یادآوری می‌کنم)','有预计到件日期（会提醒）')}</label>
   <div class="f" id="f-dueWrap"${hasDue?'':' hidden'}>${L('قرار برگشت','预计到件')}${dateField('f-due',hasDue?c.due:addDays(todayISO(),7))}</div>
   ${id?`<label class="ck"><input type="checkbox" id="f-hasback"${hasBack?' checked':''}>${L('رسیده است','已到件')}</label><div class="f" id="f-backWrap"${hasBack?'':' hidden'}>${L('تاریخ رسیدن','到件日期')}${dateField('f-back',hasBack?c.back:todayISO())}</div>`:''}
   ${F(NOTE_L,txtIn('f-note',c.note))}${id?paysHTML(c.pays):''}`)}
-const readLab=()=>({patient:tv('f-patient').slice(0,60),work:tv('f-work').slice(0,60),lab:tv('f-lab').slice(0,60),tooth:tv('f-tooth').slice(0,30),units:Math.max(1,Math.round(toNum(tv('f-units')))||1),shade:tv('f-shade').slice(0,20),cost:Math.round(toNum(tv('f-amount'))),sent:readDate('f-sent'),due:$('#f-hasdue').checked?readDate('f-due'):'',back:$('#f-hasback')&&$('#f-hasback').checked?readDate('f-back'):'',note:tv('f-note').slice(0,200)});
+const readLab=()=>({patient:tv('f-patient').slice(0,60),work:tv('f-work').slice(0,60),lab:tv('f-lab').slice(0,60),tooth:tv('f-tooth').slice(0,30),units:Math.max(1,Math.round(toNum(tv('f-units')))||1),shade:tv('f-shade').slice(0,20),cost:Math.round(toNum(tv('f-amount'))),payDue:$('#f-haspaydue').checked?readDate('f-pay-due'):'',sent:readDate('f-sent'),due:$('#f-hasdue').checked?readDate('f-due'):'',back:$('#f-hasback')&&$('#f-hasback').checked?readDate('f-back'):'',note:tv('f-note').slice(0,200)});
 /* a case arrives: the date, and the cost if it wasn't known when it was sent */
 function openLabBack(id){const c=M.lab.find(x=>x.id===id);if(!c)return;openSheet('labback',null,L('رسیدن کیس','病例到件'),`<div class="sum">${esc([c.patient,c.work,c.lab].filter(Boolean).join(' · '))}</div>
   ${amtF(L('هزینه لابراتوار','技工所费用'),'f-amount',c.cost,true)}${dateF('f-date',todayISO(),L('تاریخ رسیدن','到件日期'))}`,L('رسید','已到件'));cur.ref=id}
 async function labSet(id,ch,msg){return once('lab'+id,async()=>{const c=getRow('lab',id);if(!c)return;const was=bare(c);try{await put('lab',id,{...was,...ch});toast(msg,undo(()=>put('lab',id,was)))}catch(e){toast(saveErr(e))}})}
 /* labs are usually paid in one sum: it settles the oldest cases first */
-function openLabPay(name){const g=M.labs.find(x=>x.name===name);if(!g)return;openSheet('labpay',null,L('پرداخت به ','付款给 ')+g.name,`<div class="sum">${L('بدهی: ','欠款：')}<b>${money(g.left)}</b> ${TOM}<br>${L('از قدیمی‌ترین کیس تسویه می‌شود.','从最早的病例开始结算。')}</div>
-  ${amtF(L('مبلغ پرداختی (تومان)','付款金额（土曼）'),'f-amount',g.left,true)}${dateF('f-date',todayISO())}<label class="ck"><input type="checkbox" id="f-book" checked>${L('در خرج هم ثبت شود','同时记入支出')}</label>`);cur.ref=name}
+function openLabPay(name,caseId){const g=M.labs.find(x=>x.name===name),c=caseId&&g?.list.find(x=>x.id===caseId);if(!g||caseId&&!c)return;const due=c?c.left:g.left;if(!(due>0))return;
+  openSheet('labpay',null,L('پرداخت به ','付款给 ')+g.name,`<div class="sum">${c?esc([c.patient,c.work].filter(Boolean).join(' · '))+'<br>':''}${L('مانده بدهی: ','剩余欠款：')}<b>${money(due)}</b> ${TOM}<br>${c?L('فقط برای همین کیس ثبت می‌شود.','仅用于此病例。'):L('کیس‌هایی را که پولشان را می‌دهی نگه دار؛ اگر مبلغ کمتر باشد، از قدیمی‌ترین تسویه می‌شود.','保留要付款的病例；金额不足时从最早的开始结算。')}</div>
+  ${c?'':`<div class="stack" id="labPick">${g.list.filter(x=>x.left>0).sort((a,b)=>a.sent.localeCompare(b.sent)||a.id.localeCompare(b.id)).map((x,i)=>`<label class="ck"><input type="checkbox" id="lp${i}" data-lp="${esc(x.id)}" checked><span style="flex:1">${esc([x.patient,x.work].filter(Boolean).join(' · '))}</span><b>${money(x.left)}</b></label>`).join('')}</div>`}
+  ${amtF(L('مبلغ پرداختی (تومان)','付款金额（土曼）'),'f-amount',due,true)}${dateF('f-date',todayISO())}<label class="ck"><input type="checkbox" id="f-book" checked>${L('در خرج نقدی مطب هم ثبت شود','同时计入诊所现金支出')}</label><div class="note">${L('اگر این پرداخت را قبلاً در خرج مطب ثبت کرده‌ای، تیک بالا را بردار تا دوباره حساب نشود.','若已登记过同一笔现金支出，请取消勾选，以防重复。')}</div>`);cur.ref=name;cur.caseId=caseId||''}
+function payLabCase(id){const g=M.labs.find(x=>x.list.some(c=>c.id===id));if(g)openLabPay(g.name,id)}
 /* ---------- materials: what is running out and what is in stock ---------- */
 function vStock(demo){const low=M.stock.filter(s=>s.low),ok=M.stock.filter(s=>!s.low),exp=M.stock.filter(s=>s.expd!==null&&s.expd<=60&&s.qty>0),f=ui.stk,chip=(k,t,n)=>`<button class="chip${f===k?' on':''}" data-act="stk" data-v="${k}">${t} ${fa(n)}</button>`;
   const card=s=>{const id=esc(s.id),p=s.min?Math.min(100,s.qty/(s.min*3)*100):s.qty?100:0;return `<div class="card stk${s.low?' low':''}"><div class="row"><h3>${esc(s.name||'')}</h3><div class="qty"><b>${dec(s.qty,2)}</b><span class="muted sm">${esc(s.unit||'')}</span></div></div>
@@ -1816,7 +1851,7 @@ function useOne(id){const run=async()=>{const s=getRow('stock',id);if(!s||!(+s.q
 const debtDigest=()=>({lent_and_borrowed:M.debts.filter(b=>b.left>0).slice(0,40).map(b=>({type:b.dir==='in'?'owed to us':'we owe',name:b.party||'',left:Math.round(b.left),due:b.due?dStr(b.due):null}))});
 function extraDigest(){const r=Math.round;
   if(CLINIC)return {cheques_pending:M.checks.filter(c=>c.st!=='cleared'&&c.st!=='bounced').slice(0,40).map(c=>({type:c.dir==='out'?'issued (to pay)':'received (to collect)',party:c.party||'',amount:c.amount,due:dStr(c.due),days_left:c.days})),
-    insurance:M.insurers.map(g=>({insurer:g.name,sent:r(g.total),received:r(g.paid),outstanding:r(g.left)})),owed_to_suppliers:M.suppliers.filter(g=>g.left>0).map(g=>({supplier:g.name,outstanding:r(g.left)})),materials:M.stock.slice(0,80).map(s=>({item:s.name,qty:s.qty,alert_at:s.min,unit:s.unit||'',running_out:s.low,expires:s.exp?dStr(s.exp):null})),dental_lab_cases:M.lab.slice(0,60).map(c=>({patient:c.patient||'',work:c.work||'',lab:c.lab||'',sent:dStr(c.sent),expected:c.due?dStr(c.due):null,came_back:c.back?dStr(c.back):null,state:c.st==='out'?(c.late?'at the lab, late':'at the lab'):c.st==='back'?'came back, waiting for the patient':'delivered',cost:c.cost,unpaid:c.left})),lab_balances:M.labs.map(g=>({lab:g.name,cost:r(g.total),paid:r(g.paid),owed:r(g.left)})),...debtDigest()};
+    insurance:M.insurers.map(g=>({insurer:g.name,sent:r(g.total),received:r(g.paid),outstanding:r(g.left)})),owed_to_suppliers:M.suppliers.filter(g=>g.left>0).map(g=>({supplier:g.name,outstanding:r(g.left)})),materials:M.stock.slice(0,80).map(s=>({item:s.name,qty:s.qty,alert_at:s.min,unit:s.unit||'',running_out:s.low,expires:s.exp?dStr(s.exp):null})),dental_lab_cases:M.lab.slice(0,60).map(c=>({patient:c.patient||'',work:c.work||'',lab:c.lab||'',sent:dStr(c.sent),expected:c.due?dStr(c.due):null,came_back:c.back?dStr(c.back):null,state:c.st==='out'?(c.late?'at the lab, late':'at the lab'):c.st==='back'?'came back, waiting for the patient':'delivered',cost:c.cost,unpaid:c.left,payment_due:c.payDue?dStr(c.payDue):null})),lab_balances:M.labs.map(g=>({lab:g.name,cost:r(g.total),paid:r(g.paid),owed:r(g.left)})),...debtDigest()};
   const b=budOf(),a=allowance(),ms=M.month(M.nowK);
   return {monthly_budget:b.tot||null,category_budgets_this_month:Object.entries(b.cats).map(([c,v])=>({category:catL(c),budget:v,spent:r(ms.cats[c]||0)})),allowed_to_spend_today:a?r(a.per):null,savings_goals:M.goals.map(g=>({goal:g.title||'',target:g.target,saved:r(g.saved),deadline:g.deadline?dStr(g.deadline):null})),...debtDigest()}}
 
@@ -1880,7 +1915,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
   if(a==='freq'){const e=M.E.find(x=>x.id===el.dataset.id);if(e){openEntry(null,{date:ui.day,kind:e.kind,space:e.space,cat:e.cat,title:e.title,party:e.party,amount:e.amount,source:'manual'});cur.dirty=true}return}
   if(a==='dup'){const e=getRow('entries',el.dataset.id);if(e){openEntry(null,{date:todayISO(),kind:e.kind,space:e.space,cat:e.cat,title:e.title,party:e.party,note:e.note,amount:e.amount,source:'manual'});cur.dirty=true;toast(L('مبلغ و تاریخ را ببین و ذخیره را بزن.','请核对金额和日期后保存。'))}return}
   if(a==='skipFixed')return skipFixed(el.dataset.id);if(a==='payMissed')return payMissed(el.dataset.id);if(a==='editDebt')return openDebt(el.dataset.id);if(a==='payDebt')return openPay('debts',el.dataset.id);if(a==='chkClear')return openClear(el.dataset.id);
-  if(a==='editLab')return openLab(el.dataset.id);if(a==='labBack')return openLabBack(el.dataset.id);if(a==='payLab')return openLabPay(el.dataset.v);if(a==='labSt')return labSet(el.dataset.id,{status:el.dataset.v},L('تحویل بیمار ثبت شد.','已登记交付。'));
+  if(a==='editLab')return openLab(el.dataset.id);if(a==='labBack')return openLabBack(el.dataset.id);if(a==='payLab')return openLabPay(el.dataset.v);if(a==='payLabCase')return payLabCase(el.dataset.id);if(a==='labSt')return labSet(el.dataset.id,{status:el.dataset.v},L('تحویل بیمار ثبت شد.','已登记交付。'));
   if(a==='labAgain'){const c=M.lab.find(x=>x.id===el.dataset.id);return c&&labSet(c.id,{status:'out',back:'',sent:todayISO(),due:addDays(todayISO(),5),tries:c.tries+1},L('دوباره به لابراتوار رفت؛ قرار برگشت ۵ روز دیگر گذاشته شد.','已退回技工所，预计 5 天后到件。'))}
   if(a==='catBud')return openCatBud();if(a==='newGoal')return openGoal();if(a==='editGoal')return openGoal(el.dataset.id);if(a==='goalDep')return openDep(el.dataset.id);
   if(a==='chkSt')return setChk(el.dataset.id,el.dataset.v);if(a==='editChk')return openCheck(el.dataset.id);if(a==='editClaim')return openClaim(el.dataset.id);if(a==='payClaim')return openPay('claims',el.dataset.id);
@@ -1893,7 +1928,8 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='all-q'){ui.q=t
   if(cur&&t.closest('#sheetBody'))cur.dirty=true;
   if(t.classList&&t.classList.contains('num')){const p=t.selectionStart,after=t.value.slice(p).replace(/[^\d۰-۹٠-٩.٫]/g,'').length,v=fmtIn(t.value);if(v!==t.value){t.value=v;let i=v.length,n=after;while(i>0&&n>0){i--;if(/[\d۰-۹.٫]/.test(v[i]))n--}try{t.setSelectionRange(i,i)}catch(x){}}paintWords();if(cur){cur.overOk=false}}
   if(t.id==='f-title')autoCat()});
-document.addEventListener('change',e=>{const t=e.target,wr={'f-hasdue':'f-dueWrap','f-hasdl':'f-dlWrap','f-inst':'f-instWrap','f-hasback':'f-backWrap','f-hasexp':'f-expWrap'}[t.id];if(cur&&t.closest('#sheetBody'))cur.dirty=true;if(t.id==='b-file'&&t.files&&t.files[0])return readBackup(t.files[0]);
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.lp&&cur&&cur.kind==='labpay'){const s=[...document.querySelectorAll('#labPick [data-lp]:checked')].reduce((v,x)=>v+((M.lab.find(c=>c.id===x.dataset.lp)||{}).left||0),0),a=$('#f-amount');a.value=numVal(s);cur.twinOk=false;paintWords()}
+  const wr={'f-hasdue':'f-dueWrap','f-haspaydue':'f-payDueWrap','f-hasdl':'f-dlWrap','f-inst':'f-instWrap','f-hasback':'f-backWrap','f-hasexp':'f-expWrap'}[t.id];if(cur&&t.closest('#sheetBody'))cur.dirty=true;if(t.id==='b-file'&&t.files&&t.files[0])return readBackup(t.files[0]);
   if(t.id==='all-range'||t.id==='all-cat'){ui[t.id==='all-cat'?'cat':'range']=t.value;ui.lim=120;return render()}
   if(wr){$('#'+wr).hidden=!t.checked;return}
   const dm=t.id&&t.id.match(/^(.+-(?:date|due|dl|sent|back|exp)|f-date)-([dmy])$/);if(dm){if(dm[2]!=='d')fitDays(dm[1]);paintDq();return}

@@ -55,7 +55,9 @@ async function record(){const s={id:'r'+Date.now(),q:[],live:false,sent:0,back:0
   const send=f=>{s.sent++;worker.postMessage({action:'audioChunk',data:f,recognizerId:s.id,sampleRate:s.rate},[f.buffer])};
   const push=f=>{if(s.over||s.closing)return;s.total=(s.total||0)+f.length;let k=0;for(let i=0;i<f.length;i++){const a=Math.abs(f[i]);if(a>k)k=a;f[i]*=32768}s.peak=Math.max(s.peak||0,k);if(s.live)send(f);else s.q.push(f)};
   /* a number heard with little certainty is shown for checking, never saved unseen */
-  const say=r=>{const w=r.result||[];let last=-1;w.forEach((x,i)=>{if(ISNUM.test(x.word))last=i});if(w.slice(0,last+1).some(x=>x.conf<.7))window.SHELL.unsure=true;const t=tidy(r.text||'');if(t){s.texts++;s.last=Date.now();emit('f',{text:' '+t})}};
+  const say=r=>{const w=r.result||[];let last=-1;w.forEach((x,i)=>{if(ISNUM.test(x.word))last=i});if(w.slice(0,last+1).some(x=>x.conf<.7))window.SHELL.unsure=true;
+    /* "warning and five million": the word before was very likely a number too, misheard */
+    if(w.some((x,i)=>i&&ISNUM.test(x.word)&&(w[i-1].word==='و'?!(i>1&&ISNUM.test(w[i-2].word)):new RegExp(`^(${BIG})`).test(x.word)&&!ISNUM.test(w[i-1].word)))||w[0]&&w[0].word==='و')window.SHELL.unsure=true;const t=tidy(r.text||'');if(t){s.texts++;s.last=Date.now();emit('f',{text:' '+t})}};
   s.heard=m=>{if(m.recognizerId!==s.id||s.over)return;if(m.event==='error'){return end('upstream_error')}
     s.back++;if(m.event==='result'&&m.result){say(m.result);/* every piece of sound gets one answer; the one after them is the last */if(s.asked&&s.back>s.sent)end('stopped')}
     else if(m.event==='partialresult'&&!s.closing){const t=tidy(m.result.partial||'');if(t){s.last=Date.now();emit('p',{text:t})}}};
