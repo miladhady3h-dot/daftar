@@ -715,7 +715,7 @@ function derive(D){
 const W1={صفر:0,یک:1,یه:1,دو:2,سه:3,چهار:4,چار:4,پنج:5,شش:6,شیش:6,هفت:7,هشت:8,نه:9,ده:10,یازده:11,دوازده:12,سیزده:13,چهارده:14,پانزده:15,پونزده:15,شانزده:16,شونزده:16,هفده:17,هیفده:17,هجده:18,هیجده:18,نوزده:19,بیست:20,سی:30,چهل:40,پنجاه:50,شصت:60,هفتاد:70,هشتاد:80,نود:90,صد:100,یکصد:100,دویست:200,سیصد:300,چهارصد:400,پانصد:500,پونصد:500,ششصد:600,شیشصد:600,هفتصد:700,هشتصد:800,نهصد:900};
 const WM={هزار:1e3,میلیون:1e6,ملیون:1e6,میلیارد:1e9,ملیارد:1e9,thousand:1e3,k:1e3,million:1e6,m:1e6,billion:1e9};
 function catGuess(t){t=String(t).toLowerCase();return /باربری|حمل|کرایه|تریلی|کامیون|freight|shipping|truck/.test(t)?CATS[0]:/گمرک|ترخیص|customs|clearance/.test(t)?CATS[1]:/بلیط|بلیت|هتل|سفر|پرواز|ویزا|flight|hotel|ticket|travel|visa/.test(t)?CATS[2]:/اجاره|مغازه|انبار|rent|warehouse|storage/.test(t)?CATS[3]:/حقوق|دستمزد|کارگر|salary|wage/.test(t)?CATS[4]:/ناهار|نهار|شام|غذا|رستوران|صبحانه|lunch|dinner|food|restaurant/.test(t)?CATS[5]:/کارمزد|bank fee/.test(t)?CATS[6]:CATS[7]}
-const JOIN100=t=>t.replace(/(^|\s)(سه|چهار|چار|پان|پون|شش|شیش|هفت|هشت|نه)[ \u200c]صد(?=\s|$)/g,(m,a,b)=>a+({'سه':'سی','چار':'چهار','پون':'پان','شیش':'شش'}[b]||b)+'صد');
+const JOIN100=t=>t.replace(/(^|\s)(یک|یه|دو|سه|سی|سي|چار|پنج|پون|شیش)[ \u200c]*صد(?=\s|$)/g,(m,a,b)=>a+{یک:'صد',یه:'صد',دو:'دویست',سه:'سیصد',سی:'سیصد','سي':'سیصد',چار:'چهارصد',پنج:'پانصد',پون:'پانصد',شیش:'ششصد'}[b]).replace(/(^|\s)(سه|چهار|چار|پان|پون|شش|شیش|هفت|هشت|نه)[ \u200c]صد(?=\s|$)/g,(m,a,b)=>a+({'سه':'سی','چار':'چهار','پون':'پان','شیش':'شش'}[b]||b)+'صد');
 function spokenAmount(text){const tk=JOIN100(latin(text)).replace(/(\d),(?=\d)/g,'$1').replace(/(\d)(?=[آ-یA-Za-z])/g,'$1 ').replace(/\u200c/g,' ').split(/\s+/).filter(Boolean);
   let best=null,i=0;const key=t=>t.toLowerCase();
   while(i<tk.length){const isN=t=>/^\d+(\.\d+)?$/.test(t)||key(t) in W1||key(t) in WM||t==='نیم';
@@ -753,7 +753,7 @@ function noteDate(s){const today=todayISO();let date='',t=s;const cut=(re,f)=>{i
   return {date:date||today,text:t.replace(/\s+/g,' ').trim(),vague:!date&&(VAGUE.test(s)||/\b(?:last|ago)\b/i.test(s))}}
 function localReview(text){
   const rows=[],left=[],why={},no=(p,r)=>{left.push(p);why[r]=1};let ins=0;
-  const plain=s=>latin(s).replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\u200c/g,' ').replace(/(هزار|میلیون|ملیون|میلیارد)(?=تومان|تومن|ریال)/g,'$1 ').replace(/[ \t]+/g,' ').trim(),
+  const plain=s=>JOIN100(latin(s)).replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\u200c/g,' ').replace(/(هزار|میلیون|ملیون|میلیارد)(?=تومان|تومن|ریال)/g,'$1 ').replace(/[ \t]+/g,' ').trim(),
     isNum=t=>/^\d+(?:\.\d+)?$/.test(t)||t in W1||t in WM||t==='نیم';
   /* a bank message has a balance, an account or a bank line around its amount; one typed line does not */
   const spoken=/\d\s*(?:هزار|میلیون|ملیون|میلیارد)|(?:^|\s)(?:هزار|میلیون|میلیارد)(?=\s|$)/,
